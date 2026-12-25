@@ -1,0 +1,12 @@
+# Datos generados o personales
+jinetes_escaneo.txt
+*.log
+*.dmp
+*.sav
+*.save
+*.save.bak
+
+# Paquetes de otros autores y compilados
+*.dll
+*.exe
+*.zip
