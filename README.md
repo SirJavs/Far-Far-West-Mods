@@ -9,9 +9,24 @@ El objetivo es **Los Cuatro Jinetes**: un combate contra cuatro versiones del Ho
 | Mod | Qué hace | Teclas | Estado |
 |---|---|---|---|
 | `JinetesEscaner` | Guarda en `jinetes_escaneo.txt` los personajes presentes en la partida, con sus propiedades y funciones. Solo lee datos. | `F7` escanear | Funciona en 0.4.0.2 |
-| `JinetesPrueba` | Hace aparecer un Horseman delante del jugador, con un máximo de 4 a la vez. Solo en solitario. | `F8` aparecer, `F6` retirar | Pendiente de probar en el juego |
+| `JinetesPrueba` | Hace aparecer un Horseman delante del jugador, con un máximo de 4 a la vez. Solo en solitario. | `F8` aparecer, `F6` retirar | Funciona en 0.4.0.2 |
+| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar | Pendiente de probar en el juego |
 
 `JinetesEscaner` no muestra nada en pantalla: el archivo se crea en `Binaries/Win64`.
+
+### Los cuatro jinetes
+
+Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJinetes/Scripts/main.lua`.
+
+| Jinete | Vida | Tamaño | Velocidad | Daño | Luz |
+|---|---|---|---|---|---|
+| Peste | x1,5 | x1,25 | x0,7 | x1,0 | Verde |
+| Guerra | x1,0 | x1,0 | x1,4 | x1,3 | Roja |
+| Hambre | x0,7 | x0,85 | x1,2 | x0,9 | Ámbar |
+| Muerte | x1,5 | x1,4 | x1,0 | x1,2 | Morada |
+
+- Muerte es invencible hasta que caen los otros tres; entonces su luz pasa a blanco.
+- Por cada jinete que cae, los que quedan ganan un 15 % de daño y un 10 % de velocidad.
 
 ## Requisitos
 
@@ -24,7 +39,7 @@ Estos paquetes son de otros autores y no se incluyen aquí. Instálalos en este 
 
 1. Cierra el juego y haz una copia de `%LOCALAPPDATA%\FarFarWest\Saved\SaveGames`.
 2. Copia las carpetas de `mods/` en `FarFarWest/Binaries/Win64/ue4ss/Mods/`, dentro de la carpeta de instalación del juego.
-3. Abre el juego. En `ue4ss/UE4SS.log` debe aparecer `[JinetesEscaner] Cargado` y `[JinetesPrueba] Cargado`.
+3. Abre el juego. En `ue4ss/UE4SS.log` debe aparecer una línea `Cargado` por cada mod.
 
 La estructura final de cada mod es:
 
@@ -39,9 +54,10 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 ## Plan
 
 - [x] Encontrar la clase del Horseman (`BP_Enemy_Cryptic_Horseman_C`)
-- [ ] Hacer aparecer un Horseman con una tecla
-- [ ] Sacar los cuatro con vida, tamaño y velocidad distintos
-- [ ] Añadir poderes, fases y recompensa
+- [x] Hacer aparecer un Horseman con una tecla
+- [ ] Sacar los cuatro con vida, tamaño y velocidad distintos (hecho, falta probarlo)
+- [ ] Añadir los poderes de cada jinete
+- [ ] Añadir la recompensa
 
 ## Aviso
 

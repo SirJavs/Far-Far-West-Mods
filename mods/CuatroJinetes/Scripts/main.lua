@@ -1,0 +1,359 @@
+-- CuatroJinetes: combate contra Peste, Guerra, Hambre y Muerte para Far Far West.
+--
+--   F5  empieza el combate (los cuatro aparecen delante de ti)
+--   F6  lo cancela y retira a los jinetes creados por este mod
+--
+-- Reglas de esta version:
+--   * Cada jinete tiene su vida, tamano, velocidad y color de luz.
+--   * Muerte es invencible hasta que caen los otros tres; entonces su luz pasa a blanco.
+--   * Cada jinete que cae hace mas fuertes a los que quedan.
+--
+-- Todo queda anotado en ue4ss/UE4SS.log con la etiqueta [CuatroJinetes].
+
+local UEHelpers = require("UEHelpers")
+
+---------------------------------------------------------------------------
+-- Ajustes (se pueden cambiar; hay que reiniciar el juego)
+---------------------------------------------------------------------------
+-- vida, velocidad y dano multiplican los valores normales del Horseman.
+-- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
+local JINETES = {
+    { nombre = "Peste",  vida = 1.5, tamano = 1.25, velocidad = 0.7, dano = 1.0,
+      angulo = -45, distancia = 1800, luz = { R = 0.1, G = 1.0, B = 0.1, A = 1.0 } },
+    { nombre = "Guerra", vida = 1.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
+      angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 } },
+    { nombre = "Hambre", vida = 0.7, tamano = 0.85, velocidad = 1.2, dano = 0.9,
+      angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 } },
+    { nombre = "Muerte", vida = 1.5, tamano = 1.4,  velocidad = 1.0, dano = 1.2,
+      angulo = 45, distancia = 1800, luz = { R = 0.5, G = 0.0, B = 1.0, A = 1.0 },
+      invencible = true },
+}
+local LUZ_VULNERABLE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
+
+local FURIA_DANO = 1.15         -- por cada jinete caido
+local FURIA_VELOCIDAD = 1.10
+local ALTURA = 250
+local SOLO_EN_SOLITARIO = true
+local INTERVALO_MS = 500
+local ESPERA_MAXIMA = 40        -- comprobaciones hasta dar la IA por no iniciada (20 s)
+
+local PAQUETE = "/Game/Enemies/BP_Enemy_Cryptic_Horseman"
+local CLASE = PAQUETE .. ".BP_Enemy_Cryptic_Horseman_C"
+
+---------------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------------
+local combate = nil             -- combate en curso, o nil
+local ocupado = false
+
+local function log(texto)
+    print("[CuatroJinetes] " .. texto .. "\n")
+end
+
+local function intenta(fn)
+    local ok, resultado = pcall(fn)
+    if ok then return resultado end
+    return nil
+end
+
+local function valido(objeto)
+    return objeto ~= nil and intenta(function() return objeto:IsValid() end) == true
+end
+
+local function nombre_mundo()
+    local mundo = intenta(UEHelpers.GetWorld)
+    if not valido(mundo) then return nil end
+    return intenta(function() return mundo:GetFullName() end)
+end
+
+local function contar_jugadores()
+    local total = 0
+    for _, jugador in pairs(FindAllOf("BP_Player_C") or {}) do
+        if valido(jugador) then total = total + 1 end
+    end
+    return total
+end
+
+local function numero(actor, propiedad)
+    local valor = intenta(function() return actor[propiedad] end)
+    if type(valor) == "number" then return valor end
+    return nil
+end
+
+-- Cambia una propiedad y comprueba que el juego la ha aceptado
+local function ajusta(jinete, propiedad, valor)
+    intenta(function() jinete.actor[propiedad] = valor end)
+    local leido = intenta(function() return jinete.actor[propiedad] end)
+    local bien = leido == valor
+        or (type(leido) == "number" and type(valor) == "number" and math.abs(leido - valor) < 0.01)
+    if not bien then
+        log(string.format("AVISO: %s.%s deberia ser %s y es %s",
+            jinete.datos.nombre, propiedad, tostring(valor), tostring(leido)))
+    end
+    return bien
+end
+
+local function multiplica(jinete, propiedad, factor)
+    local actual = numero(jinete.actor, propiedad)
+    if actual then
+        ajusta(jinete, propiedad, actual * factor)
+    else
+        log("AVISO: no puedo leer " .. jinete.datos.nombre .. "." .. propiedad)
+    end
+end
+
+local function pon_luz(jinete, color)
+    local hecho = intenta(function()
+        jinete.actor.PointLight:SetLightColor(color, true)
+        return true
+    end)
+    if not hecho then log("AVISO: no puedo cambiar la luz de " .. jinete.datos.nombre) end
+end
+
+local function resumen(jinete)
+    local a = jinete.actor
+    return string.format("%s: vida=%s, vida maxima=%s, correr=%s, andar=%s, dano=%s, invencible=%s",
+        jinete.datos.nombre, tostring(numero(a, "health")), tostring(numero(a, "defaultHealRuntime")),
+        tostring(numero(a, "runSpeed")), tostring(numero(a, "walkSpeed")),
+        tostring(numero(a, "damageBoost")),
+        tostring(intenta(function() return a.isInvincible end)))
+end
+
+---------------------------------------------------------------------------
+-- Combate
+---------------------------------------------------------------------------
+-- Se llama cuando el juego ya ha iniciado la IA y ha fijado sus propios valores
+local function preparar(jinete)
+    local d = jinete.datos
+    multiplica(jinete, "health", d.vida)
+    multiplica(jinete, "defaultHealRuntime", d.vida)
+    multiplica(jinete, "runSpeed", d.velocidad)
+    multiplica(jinete, "walkSpeed", d.velocidad)
+    multiplica(jinete, "damageBoost", d.dano)
+    pon_luz(jinete, d.luz)
+    jinete.listo = true
+    log("Listo. " .. resumen(jinete))
+end
+
+local function ha_caido(jinete)
+    if not valido(jinete.actor) then return true end
+    if intenta(function() return jinete.actor:IsActorBeingDestroyed() end) == true then return true end
+    local vida = numero(jinete.actor, "health")
+    return vida ~= nil and vida <= 0
+end
+
+local function vivos()
+    local lista = {}
+    for _, jinete in ipairs(combate.jinetes) do
+        if not jinete.caido then table.insert(lista, jinete) end
+    end
+    return lista
+end
+
+local function enfurecer(quedan)
+    for _, jinete in ipairs(quedan) do
+        if jinete.listo then
+            multiplica(jinete, "damageBoost", FURIA_DANO)
+            multiplica(jinete, "runSpeed", FURIA_VELOCIDAD)
+            multiplica(jinete, "walkSpeed", FURIA_VELOCIDAD)
+            log("Mas fuerte. " .. resumen(jinete))
+        end
+    end
+end
+
+-- Una comprobacion del combate. Devuelve true cuando ha terminado.
+local function revisar()
+    if nombre_mundo() ~= combate.mundo then
+        log("Has cambiado de mapa; combate terminado")
+        return true
+    end
+
+    combate.pasos = combate.pasos + 1
+
+    for _, jinete in ipairs(combate.jinetes) do
+        if not jinete.caido and ha_caido(jinete) then
+            jinete.caido = true
+            jinete.actor = nil      -- el juego va a borrarlo: no se vuelve a tocar
+            local quedan = vivos()
+            log(jinete.datos.nombre .. " ha caido. Quedan " .. #quedan)
+            enfurecer(quedan)
+        end
+    end
+
+    local quedan = vivos()
+    if #quedan == 0 then
+        log("VICTORIA: los cuatro jinetes han caido")
+        return true
+    end
+
+    local solo_invencibles = true
+    for _, jinete in ipairs(quedan) do
+        if not jinete.datos.invencible then solo_invencibles = false end
+    end
+
+    for _, jinete in ipairs(quedan) do
+        if not jinete.listo then
+            local iniciada = intenta(function() return jinete.actor.isAiStarted end) == true
+            if iniciada then
+                preparar(jinete)
+            elseif combate.pasos >= ESPERA_MAXIMA then
+                log("AVISO: la IA de " .. jinete.datos.nombre .. " no ha arrancado; lo preparo igualmente")
+                preparar(jinete)
+            end
+        end
+        if jinete.datos.invencible then
+            if solo_invencibles and not jinete.liberado then
+                jinete.liberado = true
+                ajusta(jinete, "isInvincible", false)
+                pon_luz(jinete, LUZ_VULNERABLE)
+                log(jinete.datos.nombre .. " ya puede recibir dano. " .. resumen(jinete))
+            elseif not solo_invencibles
+                and intenta(function() return jinete.actor.isInvincible end) ~= true then
+                ajusta(jinete, "isInvincible", true)
+            end
+        end
+    end
+    return false
+end
+
+local function vigilar(este)
+    local pendiente = false
+    LoopAsync(INTERVALO_MS, function()
+        if combate ~= este then return true end
+        if pendiente then return false end
+        pendiente = true
+        ExecuteInGameThread(function()
+            pendiente = false
+            if combate ~= este then return end
+            local ok, resultado = pcall(revisar)
+            if not ok then log("ERROR: " .. tostring(resultado)) end
+            if not ok or resultado == true then
+                -- Ante un error, nunca dejar a Muerte invencible
+                if not ok then
+                    for _, jinete in ipairs(este.jinetes) do
+                        if jinete.actor and jinete.datos.invencible and valido(jinete.actor) then
+                            intenta(function() jinete.actor.isInvincible = false end)
+                        end
+                    end
+                end
+                combate = nil
+            end
+        end)
+        return false
+    end)
+end
+
+local function crear(clase, mundo, pos, yaw, datos)
+    local rumbo = math.rad(yaw + datos.angulo)
+    local destino = {
+        X = pos.X + math.cos(rumbo) * datos.distancia,
+        Y = pos.Y + math.sin(rumbo) * datos.distancia,
+        Z = pos.Z + ALTURA,
+    }
+    local giro = { Pitch = 0.0, Yaw = yaw + datos.angulo + 180.0, Roll = 0.0 }
+    local actor = mundo:SpawnActor(clase, destino, giro)
+    if not valido(actor) then return nil end
+
+    local t = datos.tamano
+    intenta(function() actor:SetActorScale3D({ X = t, Y = t, Z = t }) end)
+    local jinete = { datos = datos, actor = actor }
+    -- Que la muerte de uno no arrastre a los demas
+    ajusta(jinete, "killNearbyEnemiesOnDeath", false)
+    return jinete
+end
+
+local function retirar_actores(jinetes)
+    local total = 0
+    for _, jinete in ipairs(jinetes) do
+        if jinete.actor and valido(jinete.actor) then
+            intenta(function() jinete.actor:K2_DestroyActor() end)
+            total = total + 1
+        end
+        jinete.actor = nil
+    end
+    return total
+end
+
+local function empezar()
+    if combate then
+        log("Ya hay un combate en marcha. Pulsa F6 para cancelarlo.")
+        return
+    end
+
+    local jugador = UEHelpers.GetPlayer()
+    if not valido(jugador) or jugador:GetClass():GetFName():ToString() ~= "BP_Player_C" then
+        log("No encuentro a tu personaje. Entra en una mision y vuelve a probar.")
+        return
+    end
+    if not jugador:HasAuthority() then
+        log("No eres el anfitrion de la partida; no hago nada.")
+        return
+    end
+    if SOLO_EN_SOLITARIO and contar_jugadores() > 1 then
+        log("Hay mas jugadores en la partida; esta version es solo para jugar en solitario.")
+        return
+    end
+
+    local clase = StaticFindObject(CLASE)
+    if not valido(clase) then
+        LoadAsset(PAQUETE)
+        clase = StaticFindObject(CLASE)
+    end
+    if not valido(clase) then
+        log("No he podido cargar el Horseman.")
+        return
+    end
+
+    local mundo = jugador:GetWorld()
+    local pos = jugador:K2_GetActorLocation()
+    local yaw = jugador:K2_GetActorRotation().Yaw
+
+    local jinetes = {}
+    for _, datos in ipairs(JINETES) do
+        local jinete = crear(clase, mundo, pos, yaw, datos)
+        if not jinete then
+            log("No ha cabido " .. datos.nombre .. "; retiro a los demas. Prueba en un sitio mas despejado.")
+            retirar_actores(jinetes)
+            return
+        end
+        table.insert(jinetes, jinete)
+    end
+
+    combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0 }
+    log("Han aparecido los cuatro jinetes")
+    vigilar(combate)
+end
+
+local function cancelar()
+    if not combate then return end
+    local este = combate
+    combate = nil
+    -- Si ha cambiado el mapa, los jinetes ya no existen y no se tocan
+    if nombre_mundo() == este.mundo then
+        log("Combate cancelado; retirados " .. retirar_actores(este.jinetes) .. " jinetes")
+    else
+        log("Combate cancelado")
+    end
+end
+
+---------------------------------------------------------------------------
+-- Teclas
+---------------------------------------------------------------------------
+RegisterKeyBind(Key.F5, function()
+    if ocupado then return end
+    ocupado = true
+    ExecuteInGameThread(function()
+        local ok, fallo = pcall(empezar)
+        if not ok then log("ERROR: " .. tostring(fallo)) end
+        ocupado = false
+    end)
+end)
+
+RegisterKeyBind(Key.F6, function()
+    ExecuteInGameThread(function()
+        local ok, fallo = pcall(cancelar)
+        if not ok then log("ERROR: " .. tostring(fallo)) end
+    end)
+end)
+
+log("Cargado. F5 = empieza el combate, F6 = cancelar.")
