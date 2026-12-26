@@ -47,6 +47,13 @@ local function valido(objeto)
     return objeto ~= nil and intenta(function() return objeto:IsValid() end) == true
 end
 
+-- IMPORTANTE: pedirle algo a un objeto vacio cierra el juego y pcall no lo evita.
+-- Todo objeto que devuelva el juego pasa por valido() antes de usarse.
+local function nombre(objeto)
+    if not valido(objeto) then return nil end
+    return intenta(function() return objeto:GetFName():ToString() end)
+end
+
 local function vector(fn)
     local v = intenta(fn)
     local t = v and intenta(function() return { X = v.X, Y = v.Y, Z = v.Z } end)
@@ -149,7 +156,7 @@ local function puntos_mezcla(asset)
     local total = datos and intenta(function() return #datos end) or 0
     local p, notas = {}, {}
     for i = 1, total do
-        local n = intenta(function() return datos[i].Animation:GetFName():ToString() end)
+        local n = nombre(intenta(function() return datos[i].Animation end))
         local v = vector(function() return datos[i].SampleValue end)
         if n and v then
             table.insert(notas, string.format("%s=(%.0f, %.0f)", n, v.X, v.Y))
@@ -165,6 +172,9 @@ local function puntos_mezcla(asset)
     if not p.andar then
         p.andar = { X = mezcla(p.quieto.X, p.correr.X, 0.4), Y = mezcla(p.quieto.Y, p.correr.Y, 0.4), Z = 0.0 }
     end
+    -- Si el eje es la velocidad real del animal, basta con darle la del jinete
+    local recorrido = math.max(math.abs(p.correr.X - p.quieto.X), math.abs(p.correr.Y - p.quieto.Y))
+    if recorrido >= 800 then p.velocidad = recorrido end
     return p
 end
 
@@ -268,6 +278,7 @@ function montura.poner(jinete, datos)
 
     local ok, fallo = pcall(function()
         m.malla = actor.SkeletalMeshComponent
+        assert(valido(m.malla), "la montura no tiene cuerpo")
         m.malla:SetCollisionEnabled(0)
         if not intenta(function() m.malla:SetSkeletalMeshAsset(modelo) return true end) then
             m.malla:SetSkeletalMesh(modelo, true)
@@ -298,7 +309,9 @@ end
 -- Ritmo de las patas: acompana a la velocidad sin acelerarse demasiado
 local function ritmo(m, rapidez)
     local objetivo = 1.0
-    if rapidez > 30 then
+    if m.puntos and m.puntos.velocidad then
+        objetivo = limita(rapidez / (m.puntos.velocidad * CARGA_MAXIMA), 1.0, 1.3)
+    elseif rapidez > 30 then
         objetivo = rapidez < ANDAR and limita(rapidez / ANDAR, 0.7, 1.0)
             or mezcla(1.0, 1.25, limita((rapidez - ANDAR) / (CORRER - ANDAR), 0, 1))
     end
@@ -311,7 +324,9 @@ end
 local function patas(m, rapidez)
     if m.puntos then
         local p = m.puntos
-        if rapidez < ANDAR then
+        if p.velocidad then
+            mover_mezcla(m, p.quieto, p.correr, limita(rapidez / p.velocidad, 0, CARGA_MAXIMA))
+        elseif rapidez < ANDAR then
             mover_mezcla(m, p.quieto, p.andar, rapidez / ANDAR)
         else
             mover_mezcla(m, p.andar, p.correr,
@@ -335,7 +350,7 @@ local function gesto(jinete, m, ahora)
         if m.puntos then empezar_mezcla(m) end
         return false
     end
-    local n = intenta(function() return jinete.actor:GetCurrentMontage():GetFName():ToString() end)
+    local n = nombre(intenta(function() return jinete.actor:GetCurrentMontage() end))
     local ataca = n ~= nil and contiene(n, { "attack" })
     local empieza = ataca and n ~= m.ultimo_ataque
     m.ultimo_ataque = ataca and n or nil
@@ -353,6 +368,7 @@ end
 local function cuerpo(jinete, m, dt, aceleracion)
     if not m.base then return end
     local malla = jinete.actor.Mesh
+    if not valido(malla) then return end
     local cadera = punto(malla, "DEF_Pelvis")
     local suelo = vector(function() return malla:K2_GetComponentLocation() end)
     local sube = 0
@@ -416,7 +432,8 @@ function montura.mover(jinete)
     local m = jinete.montura
     m.mundo, m.rapidez = nombre_mundo(), 0
     -- El desplazamiento es relativo a la malla del jinete, que puede estar escalada
-    local e = vector(function() return jinete.actor.Mesh:K2_GetComponentScale() end)
+    local malla = jinete.actor.Mesh
+    local e = valido(malla) and vector(function() return malla:K2_GetComponentScale() end)
     m.escala_padre = e and e.Z > 0.01 and e.Z or 1.0
 
     local fallos, id = 0, nil

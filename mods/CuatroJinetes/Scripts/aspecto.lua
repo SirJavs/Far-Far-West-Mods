@@ -52,12 +52,16 @@ local function valido(objeto)
     return objeto ~= nil and intenta(function() return objeto:IsValid() end) == true
 end
 
+-- IMPORTANTE: pedirle algo a un objeto vacio cierra el juego y pcall no lo evita.
+-- Todo objeto que devuelva el juego pasa por valido() antes de usarse.
 local function nombre(objeto)
+    if not valido(objeto) then return "?" end
     return intenta(function() return objeto:GetFName():ToString() end) or "?"
 end
 
 local function clase_de(objeto)
-    return intenta(function() return objeto:GetClass():GetFName():ToString() end) or "?"
+    if not valido(objeto) then return "?" end
+    return nombre(intenta(function() return objeto:GetClass() end))
 end
 
 local function contiene(texto, palabras)
@@ -318,10 +322,9 @@ local function medidas(modelo)
     return nil
 end
 
-local function sujetar(jinete, objeto, malla, hueso)
+local function sujetar(objeto, malla, hueso)
     -- 1 = conservar la posicion actual en el mundo
     objeto:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
-    table.insert(jinete.extras, objeto)
 end
 
 -- Luz pequena para que el sombrero se distinga de noche
@@ -333,18 +336,20 @@ local function poner_luz_sombrero(jinete, malla, hueso, centro, ancho)
     table.insert(jinete.extras, lampara)
 
     local luz = lampara.PointLightComponent
+    if not valido(luz) then return end
     luz:SetMobility(2)
     luz:SetCastShadows(false)
     luz:SetAttenuationRadius(ancho * 2.5)
-    local original = intenta(function() return jinete.actor.PointLight.Intensity end)
+    local luz_jinete = intenta(function() return jinete.actor.PointLight end)
+    local original = valido(luz_jinete) and intenta(function() return luz_jinete.Intensity end)
     if type(original) == "number" and original > 0 then
-        intenta(function() luz.IntensityUnits = jinete.actor.PointLight.IntensityUnits end)
+        intenta(function() luz.IntensityUnits = luz_jinete.IntensityUnits end)
         luz:SetIntensity(original)
     end
     -- Mitad blanca, mitad del color del jinete
     local c = jinete.datos.luz
     luz:SetLightColor({ R = 0.5 + c.R / 2, G = 0.5 + c.G / 2, B = 0.5 + c.B / 2, A = 1.0 }, true)
-    lampara:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
+    sujetar(lampara, malla, hueso)
 end
 
 local function poner_sombrero(jinete, datos)
@@ -376,12 +381,14 @@ local function poner_sombrero(jinete, datos)
         { X = cabeza.X, Y = cabeza.Y, Z = z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 })
     if not valido(sombrero) then log("AVISO: no he podido crear el sombrero") return end
 
+    table.insert(jinete.extras, sombrero)
     local parte = sombrero.StaticMeshComponent
+    if not valido(parte) then log("AVISO: el sombrero no tiene cuerpo") return end
     parte:SetMobility(2)                -- movil: si no, no puede seguir a la cabeza
     parte:SetCollisionEnabled(0)        -- que no pare las balas
     parte:SetStaticMesh(modelo)
     sombrero:SetActorScale3D({ X = escala, Y = escala, Z = escala })
-    sujetar(jinete, sombrero, malla, hueso)
+    sujetar(sombrero, malla, hueso)
     log(string.format("%s: sombrero %s, hombros=%.0f, medidas=%s, escala=%.2f", jinete.datos.nombre,
         nombre(modelo), hombros, m and string.format("%.0fx%.0fx%.0f", 2 * m.x, 2 * m.y, 2 * m.z) or "?", escala))
 

@@ -128,10 +128,8 @@ local function multiplica(jinete, propiedad, factor)
 end
 
 local function pon_luz(jinete, color)
-    local hecho = intenta(function()
-        jinete.actor.PointLight:SetLightColor(color, true)
-        return true
-    end)
+    local luz = intenta(function() return jinete.actor.PointLight end)
+    local hecho = valido(luz) and intenta(function() luz:SetLightColor(color, true) return true end)
     if not hecho then log("AVISO: no puedo cambiar la luz de " .. jinete.datos.nombre) end
 end
 
@@ -246,31 +244,30 @@ local function revisar()
 end
 
 local function vigilar(este)
-    local pendiente = false
-    LoopAsync(INTERVALO_MS, function()
-        if combate ~= este then return true end
-        if pendiente then return false end
-        pendiente = true
-        ExecuteInGameThread(function()
-            pendiente = false
-            if combate ~= este then return end
-            local ok, resultado = pcall(revisar)
-            if not ok then log("ERROR: " .. tostring(resultado)) end
-            if not ok or resultado == true then
-                -- Ante un error, nunca dejar a Muerte invencible
-                if not ok then
-                    for _, jinete in ipairs(este.jinetes) do
-                        if jinete.actor and jinete.datos.invencible and valido(jinete.actor) then
-                            intenta(function() jinete.actor.isInvincible = false end)
-                        end
-                        if nombre_mundo() == este.mundo then aspecto.desvestir(jinete) end
-                    end
+    local id
+    local function comprobar()
+        if combate ~= este then
+            if id then CancelDelayedAction(id) end
+            return
+        end
+        local ok, resultado = pcall(revisar)
+        if ok and resultado ~= true then return end
+        if not ok then
+            log("ERROR: " .. tostring(resultado))
+            -- Ante un error, nunca dejar a Muerte invencible
+            local mismo_mapa = nombre_mundo() == este.mundo
+            for _, jinete in ipairs(este.jinetes) do
+                if mismo_mapa and jinete.actor and jinete.datos.invencible and valido(jinete.actor) then
+                    intenta(function() jinete.actor.isInvincible = false end)
                 end
-                combate = nil
+                if mismo_mapa then aspecto.desvestir(jinete) end
             end
-        end)
-        return false
-    end)
+        end
+        combate = nil
+        if id then CancelDelayedAction(id) end
+    end
+    -- Siempre en el hilo del juego: con LoopAsync, dos hilos podrian usar Lua a la vez
+    id = LoopInGameThreadWithDelay(INTERVALO_MS, comprobar)
 end
 
 local function crear(clase, mundo, pos, yaw, datos)

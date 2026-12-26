@@ -15,6 +15,7 @@ return function(paquete, nombre)
 
     pcall(function()
         local ayuda = StaticFindObject("/Script/AssetRegistry.Default__AssetRegistryHelpers")
+        if not valido(ayuda) then return end
         objeto = ayuda:GetAsset({ PackageName = FName(paquete), AssetName = FName(nombre) })
     end)
     if valido(objeto) then return objeto end
