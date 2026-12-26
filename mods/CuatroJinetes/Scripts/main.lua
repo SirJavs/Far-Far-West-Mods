@@ -4,28 +4,39 @@
 --   F6  lo cancela y retira a los jinetes creados por este mod
 --
 -- Reglas de esta version:
---   * Cada jinete tiene su vida, tamano, velocidad y color de luz.
---   * Muerte es invencible hasta que caen los otros tres; entonces su luz pasa a blanco.
+--   * Cada jinete tiene su vida, tamano, velocidad, color, sombrero y efecto (ver aspecto.lua).
+--   * Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
 --   * Cada jinete que cae hace mas fuertes a los que quedan.
 --
 -- Todo queda anotado en ue4ss/UE4SS.log con la etiqueta [CuatroJinetes].
 
 local UEHelpers = require("UEHelpers")
+local aspecto = require("aspecto")
 
 ---------------------------------------------------------------------------
 -- Ajustes (se pueden cambiar; hay que reiniciar el juego)
 ---------------------------------------------------------------------------
 -- vida, velocidad y dano multiplican los valores normales del Horseman.
 -- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
+-- luz: color de la luz, el aura y los ojos.
+-- sombrero: subir = altura sobre la cabeza, giro = grados, escala = tamano.
 local JINETES = {
     { nombre = "Peste",  vida = 1.5, tamano = 1.25, velocidad = 0.7, dano = 1.0,
-      angulo = -45, distancia = 1800, luz = { R = 0.1, G = 1.0, B = 0.1, A = 1.0 } },
+      angulo = -45, distancia = 1800, luz = { R = 0.1, G = 1.0, B = 0.1, A = 1.0 },
+      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Rat", subir = 10 },
+      efecto = "/Game/FX/NS_Skeletal_Acid" },
     { nombre = "Guerra", vida = 1.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
-      angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 } },
+      angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },
+      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", subir = 10 },
+      efecto = "/Game/FX/NS_Skeletal_Fire" },
     { nombre = "Hambre", vida = 0.7, tamano = 0.85, velocidad = 1.2, dano = 0.9,
-      angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 } },
+      angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 },
+      sombrero = { modelo = "/Game/Progress/Hats/Farmer/SM_Hat_Farmer", subir = 10 },
+      efecto = "/Game/FX/VFX_Enviro/NS_Flies" },
     { nombre = "Muerte", vida = 1.5, tamano = 1.4,  velocidad = 1.0, dano = 1.2,
       angulo = 45, distancia = 1800, luz = { R = 0.5, G = 0.0, B = 1.0, A = 1.0 },
+      sombrero = { modelo = "/Game/Progress/Hats/Graveskeeper/SM_Hat_Graveskeeper", subir = 10 },
+      efecto = "/Game/FX/NS_Skeletal_Voodoo",
       invencible = true },
 }
 local LUZ_VULNERABLE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
@@ -133,6 +144,7 @@ local function preparar(jinete)
     pon_luz(jinete, d.luz)
     jinete.listo = true
     log("Listo. " .. resumen(jinete))
+    aspecto.vestir(jinete)
 end
 
 local function ha_caido(jinete)
@@ -174,6 +186,7 @@ local function revisar()
         if not jinete.caido and ha_caido(jinete) then
             jinete.caido = true
             jinete.actor = nil      -- el juego va a borrarlo: no se vuelve a tocar
+            aspecto.desvestir(jinete)
             local quedan = vivos()
             log(jinete.datos.nombre .. " ha caido. Quedan " .. #quedan)
             enfurecer(quedan)
@@ -206,6 +219,7 @@ local function revisar()
                 jinete.liberado = true
                 ajusta(jinete, "isInvincible", false)
                 pon_luz(jinete, LUZ_VULNERABLE)
+                aspecto.cambiar_color(jinete, LUZ_VULNERABLE)
                 log(jinete.datos.nombre .. " ya puede recibir dano. " .. resumen(jinete))
             elseif not solo_invencibles
                 and intenta(function() return jinete.actor.isInvincible end) ~= true then
@@ -234,6 +248,7 @@ local function vigilar(este)
                         if jinete.actor and jinete.datos.invencible and valido(jinete.actor) then
                             intenta(function() jinete.actor.isInvincible = false end)
                         end
+                        if nombre_mundo() == este.mundo then aspecto.desvestir(jinete) end
                     end
                 end
                 combate = nil
@@ -265,6 +280,7 @@ end
 local function retirar_actores(jinetes)
     local total = 0
     for _, jinete in ipairs(jinetes) do
+        aspecto.desvestir(jinete)
         if jinete.actor and valido(jinete.actor) then
             intenta(function() jinete.actor:K2_DestroyActor() end)
             total = total + 1

@@ -10,7 +10,7 @@ El objetivo es **Los Cuatro Jinetes**: un combate contra cuatro versiones del Ho
 |---|---|---|---|
 | `JinetesEscaner` | Guarda en `jinetes_escaneo.txt` los personajes presentes en la partida, con sus propiedades y funciones. Solo lee datos. | `F7` escanear | Funciona en 0.4.0.2 |
 | `JinetesPrueba` | Hace aparecer un Horseman delante del jugador, con un máximo de 4 a la vez. Solo en solitario. | `F8` aparecer, `F6` retirar | Funciona en 0.4.0.2 |
-| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar | Pendiente de probar en el juego |
+| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar | Combate probado en 0.4.0.2; aspecto pendiente de probar |
 
 `JinetesEscaner` no muestra nada en pantalla: el archivo se crea en `Binaries/Win64`.
 
@@ -18,15 +18,16 @@ El objetivo es **Los Cuatro Jinetes**: un combate contra cuatro versiones del Ho
 
 Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJinetes/Scripts/main.lua`.
 
-| Jinete | Vida | Tamaño | Velocidad | Daño | Luz |
-|---|---|---|---|---|---|
-| Peste | x1,5 | x1,25 | x0,7 | x1,0 | Verde |
-| Guerra | x1,0 | x1,0 | x1,4 | x1,3 | Roja |
-| Hambre | x0,7 | x0,85 | x1,2 | x0,9 | Ámbar |
-| Muerte | x1,5 | x1,4 | x1,0 | x1,2 | Morada |
+| Jinete | Vida | Tamaño | Velocidad | Daño | Color | Sombrero | Efecto |
+|---|---|---|---|---|---|---|---|
+| Peste | x1,5 | x1,25 | x0,7 | x1,0 | Verde | Rata | Ácido |
+| Guerra | x1,0 | x1,0 | x1,4 | x1,3 | Rojo | Toro | Fuego |
+| Hambre | x0,7 | x0,85 | x1,2 | x0,9 | Ámbar | Granjero | Moscas |
+| Muerte | x1,5 | x1,4 | x1,0 | x1,2 | Morado | Sepulturero | Vudú |
 
-- Muerte es invencible hasta que caen los otros tres; entonces su luz pasa a blanco.
+- Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
 - Por cada jinete que cae, los que quedan ganan un 15 % de daño y un 10 % de velocidad.
+- Color, sombrero y efecto usan piezas que ya vienen en el juego. Cada parte se desactiva al principio de `Scripts/aspecto.lua`.
 
 ## Requisitos
 
@@ -55,7 +56,8 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 
 - [x] Encontrar la clase del Horseman (`BP_Enemy_Cryptic_Horseman_C`)
 - [x] Hacer aparecer un Horseman con una tecla
-- [ ] Sacar los cuatro con vida, tamaño y velocidad distintos (hecho, falta probarlo)
+- [x] Sacar los cuatro con vida, tamaño y velocidad distintos
+- [ ] Dar a cada jinete su color, sombrero y efecto (hecho, falta probarlo)
 - [ ] Añadir los poderes de cada jinete
 - [ ] Añadir la recompensa
 

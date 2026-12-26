@@ -1,0 +1,374 @@
+-- Aspecto de los jinetes: color del aura y del cuerpo, sombrero y efecto.
+-- Usa solo piezas que ya vienen en el juego. Si algo falla, se anota en el log
+-- y el combate sigue igual.
+
+local aspecto = {}
+
+-- Pon false para desactivar una parte (por ejemplo, si el juego se cierra)
+local TENIR = true
+local SOMBREROS = true
+local EFECTOS = true
+
+local PRE = "[CuatroJinetes] [aspecto] "
+local anotado = {}              -- para no repetir los mismos datos en el log
+
+-- Nombres habituales de parametros de color, por si el material no los declara
+local CANDIDATOS = {
+    "Color", "Colour", "Tint", "Main Color", "MainColor", "Base Color", "BaseColor",
+    "Emissive", "EmissiveColor", "Emissive Color", "Emissive_Color", "Emit", "EmitColor", "Emit Color",
+    "Glow", "GlowColor", "Glow Color", "Aura", "AuraColor", "Aura Color", "HaloColor", "Halo Color",
+    "Fresnel", "FresnelColor", "Fresnel Color", "RimColor", "Rim Color", "GhostColor", "Ghost Color",
+    "EyeColor", "Eye Color", "ColorA", "Color A", "Color_A", "ColorB", "Color B", "Color_B",
+    "Color1", "Color2", "Color 1", "Color 2", "InnerColor", "OuterColor", "Particle Color",
+}
+local PALABRAS_BRILLO = { "emis", "emit", "glow", "aura", "halo", "fresnel", "rim", "ghost", "eye" }
+
+---------------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------------
+local function log(texto) print(PRE .. texto .. "\n") end
+
+local function log_una_vez(clave, texto)
+    if anotado[clave] then return end
+    anotado[clave] = true
+    log(texto)
+end
+
+local function intenta(fn)
+    local ok, resultado = pcall(fn)
+    if ok then return resultado end
+    return nil
+end
+
+local function valido(objeto)
+    return objeto ~= nil and intenta(function() return objeto:IsValid() end) == true
+end
+
+local function nombre(objeto)
+    return intenta(function() return objeto:GetFName():ToString() end) or "?"
+end
+
+local function clase_de(objeto)
+    return intenta(function() return objeto:GetClass():GetFName():ToString() end) or "?"
+end
+
+local function contiene(texto, palabras)
+    texto = texto:lower()
+    for _, palabra in ipairs(palabras) do
+        if texto:find(palabra, 1, true) then return true end
+    end
+    return false
+end
+
+-- Recorre un TArray o una tabla de objetos
+local function lista(coleccion)
+    local salida = {}
+    if type(coleccion) == "table" then
+        for _, e in pairs(coleccion) do table.insert(salida, e) end
+    elseif coleccion ~= nil then
+        local total = intenta(function() return #coleccion end) or 0
+        for i = 1, total do
+            local e = intenta(function() return coleccion[i] end)
+            if e ~= nil then table.insert(salida, e) end
+        end
+    end
+    for i, e in ipairs(salida) do
+        if not valido(e) then
+            local dentro = intenta(function() return e:get() end)
+            if dentro ~= nil then salida[i] = dentro end
+        end
+    end
+    return salida
+end
+
+local function carga(paquete)
+    local corto = paquete:match("([^/]+)$")
+    local completo = paquete .. "." .. corto
+    local objeto = StaticFindObject(completo)
+    if not valido(objeto) then
+        intenta(function() LoadAsset(paquete) end)
+        objeto = StaticFindObject(completo)
+    end
+    if valido(objeto) then return objeto end
+    log("AVISO: no encuentro " .. paquete)
+    return nil
+end
+
+---------------------------------------------------------------------------
+-- Color
+---------------------------------------------------------------------------
+local function a_tabla(color)
+    if color == nil then return nil end
+    local c = intenta(function() return { R = color.R, G = color.G, B = color.B, A = color.A } end)
+    if c and type(c.R) == "number" and type(c.G) == "number" and type(c.B) == "number" then return c end
+    return nil
+end
+
+local function texto_color(c)
+    return string.format("(%.2f, %.2f, %.2f)", c.R, c.G, c.B)
+end
+
+-- El turquesa original: verde o azul claramente por encima del rojo
+local function es_turquesa(c)
+    local maximo = math.max(c.G, c.B)
+    return maximo > 0.02 and c.R < maximo * 0.6
+end
+
+-- Colores declarados por el material y por sus padres
+local function colores_declarados(material)
+    local encontrados, orden = {}, {}
+    local actual = material
+    for _ = 1, 8 do
+        if not valido(actual) then break end
+        local valores = intenta(function() return actual.VectorParameterValues end)
+        local total = valores and intenta(function() return #valores end) or 0
+        for i = 1, total do
+            local n = intenta(function() return valores[i].ParameterInfo.Name:ToString() end)
+            local c = a_tabla(intenta(function() return valores[i].ParameterValue end))
+            if n and c and not encontrados[n] then
+                encontrados[n] = c
+                table.insert(orden, n)
+            end
+        end
+        local hijo = actual
+        actual = intenta(function() return hijo.Parent end)
+    end
+    return encontrados, orden
+end
+
+local function pinta(tinte, color)
+    local nuevo = {
+        R = color.R * tinte.fuerza, G = color.G * tinte.fuerza, B = color.B * tinte.fuerza, A = tinte.alfa,
+    }
+    return intenta(function()
+        tinte.material:SetVectorParameterValue(FName(tinte.parametro), nuevo)
+        return true
+    end) == true
+end
+
+-- Prepara una copia propia del material para no cambiar a los demas enemigos
+local function copia_material(pieza, indice, material)
+    if clase_de(material) == "MaterialInstanceDynamic" then return material end
+    local copia = intenta(function()
+        return pieza:CreateDynamicMaterialInstance(indice, material, FName("None"))
+    end)
+    if not valido(copia) then return nil end
+
+    local puesto = intenta(function() return pieza:GetMaterial(indice) end)
+    if not valido(puesto) or nombre(puesto) ~= nombre(copia) then
+        -- Los "billboard" guardan el material en una lista propia
+        intenta(function() pieza.Elements[indice + 1].Material = copia end)
+        intenta(function() pieza:SetVisibility(false, false) end)
+        intenta(function() pieza:SetVisibility(true, false) end)
+        puesto = intenta(function() return pieza:GetMaterial(indice) end)
+        if not valido(puesto) or nombre(puesto) ~= nombre(copia) then
+            log_una_vez("nopuesto" .. nombre(pieza), "AVISO: " .. nombre(pieza) .. " no acepta el material nuevo")
+            return nil
+        end
+    end
+    return copia
+end
+
+-- Tine una pieza. Devuelve cuantos colores ha cambiado.
+local function tenir_pieza(jinete, pieza, color)
+    local cambiados = 0
+    local total = intenta(function() return pieza:GetNumMaterials() end)
+    if type(total) ~= "number" or total < 1 then total = 1 end
+
+    for indice = 0, math.min(total, 8) - 1 do
+        local material = intenta(function() return pieza:GetMaterial(indice) end)
+        if valido(material) then
+            local etiqueta = nombre(pieza) .. "[" .. indice .. "] " .. nombre(material)
+            local declarados, orden = colores_declarados(material)
+            local copia = copia_material(pieza, indice, material)
+
+            if copia then
+                for _, n in ipairs(CANDIDATOS) do
+                    if not declarados[n] then
+                        local c = a_tabla(intenta(function() return copia:K2_GetVectorParameterValue(FName(n)) end))
+                        if c and (c.R + c.G + c.B) > 0.001 then
+                            declarados[n] = c
+                            table.insert(orden, n)
+                        end
+                    end
+                end
+            end
+
+            local resumen = {}
+            for _, n in ipairs(orden) do
+                local c = declarados[n]
+                local cambia = copia ~= nil and (es_turquesa(c)
+                    or (contiene(n, PALABRAS_BRILLO) and math.max(c.R, c.G, c.B) > 0.02))
+                table.insert(resumen, n .. "=" .. texto_color(c) .. (cambia and "*" or ""))
+                if cambia then
+                    local tinte = {
+                        material = copia, parametro = n,
+                        fuerza = math.max(c.R, c.G, c.B), alfa = c.A or 1.0,
+                    }
+                    if pinta(tinte, color) then
+                        table.insert(jinete.tintes, tinte)
+                        cambiados = cambiados + 1
+                    end
+                end
+            end
+            log_una_vez("mat" .. nombre(pieza) .. indice,
+                etiqueta .. " (" .. clase_de(material) .. "): "
+                .. (#resumen > 0 and table.concat(resumen, ", ") or "sin colores conocidos"))
+        end
+    end
+    return cambiados
+end
+
+local function piezas(actor)
+    local salida = {}
+    local clase = StaticFindObject("/Script/Engine.ActorComponent")
+    if valido(clase) then
+        salida = lista(intenta(function() return actor:K2_GetComponentsByClass(clase) end))
+    end
+    if #salida == 0 then
+        for _, n in ipairs({ "Mesh", "MaterialBillboard" }) do
+            local pieza = intenta(function() return actor[n] end)
+            if valido(pieza) then table.insert(salida, pieza) end
+        end
+    end
+    return salida
+end
+
+local function tenir(jinete, color)
+    for _, pieza in ipairs(piezas(jinete.actor)) do
+        if valido(pieza) then
+            local clase = clase_de(pieza)
+            log_una_vez("pieza" .. nombre(pieza), "Pieza: " .. nombre(pieza) .. " : " .. clase)
+            if clase:find("Billboard", 1, true) then
+                if tenir_pieza(jinete, pieza, color) == 0 then
+                    -- Mejor sin aura que con el aura del color equivocado
+                    intenta(function() pieza:SetVisibility(false, false) end)
+                    log_una_vez("oculta" .. nombre(pieza), "No puedo tenir " .. nombre(pieza) .. "; la oculto")
+                end
+            elseif clase:find("MeshComponent", 1, true) then
+                tenir_pieza(jinete, pieza, color)
+            elseif clase:find("Niagara", 1, true) then
+                for _, n in ipairs({ "Color", "User.Color" }) do
+                    intenta(function() pieza:SetVariableLinearColor(FName(n), color) end)
+                end
+            end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Sombrero
+---------------------------------------------------------------------------
+-- El caballo tambien tiene cabeza: la del jinete es la que esta mas alta
+local function hueso_cabeza(malla)
+    local total = intenta(function() return malla:GetNumBones() end) or 0
+    local todos, mejor, mejor_pos = {}, nil, nil
+    for i = 0, total - 1 do
+        local hueso = intenta(function() return malla:GetBoneName(i) end)
+        local texto = hueso and intenta(function() return hueso:ToString() end)
+        if texto then
+            table.insert(todos, texto)
+            if contiene(texto, { "head", "skull" }) then
+                local pos = intenta(function() return malla:GetSocketLocation(hueso) end)
+                local z = pos and intenta(function() return pos.Z end)
+                if type(z) == "number" and (not mejor or z > mejor_pos.Z) then
+                    mejor, mejor_pos = texto, { X = pos.X, Y = pos.Y, Z = z }
+                end
+            end
+        end
+    end
+    log_una_vez("huesos", "Huesos (" .. #todos .. "): " .. table.concat(todos, ", "))
+    return mejor, mejor_pos
+end
+
+local function poner_sombrero(jinete, datos)
+    local malla = intenta(function() return jinete.actor.Mesh end)
+    if not valido(malla) then log("AVISO: no encuentro el cuerpo del jinete") return end
+
+    local hueso, pos = hueso_cabeza(malla)
+    if not hueso then
+        log_una_vez("sincabeza", "AVISO: no encuentro el hueso de la cabeza; sin sombreros")
+        return
+    end
+    local modelo = carga(datos.modelo)
+    local clase = StaticFindObject("/Script/Engine.StaticMeshActor")
+    if not modelo or not valido(clase) then return end
+
+    local t = jinete.datos.tamano
+    local giro = jinete.actor:K2_GetActorRotation()
+    local sombrero = jinete.actor:GetWorld():SpawnActor(clase,
+        { X = pos.X, Y = pos.Y, Z = pos.Z + (datos.subir or 0) * t },
+        { Pitch = 0.0, Yaw = giro.Yaw + (datos.giro or 0), Roll = 0.0 })
+    if not valido(sombrero) then log("AVISO: no he podido crear el sombrero") return end
+    jinete.sombrero = sombrero
+
+    local parte = sombrero.StaticMeshComponent
+    parte:SetMobility(2)                -- movil: si no, no puede seguir a la cabeza
+    parte:SetCollisionEnabled(0)        -- que no pare las balas
+    parte:SetStaticMesh(modelo)
+    local s = t * (datos.escala or 1.0)
+    sombrero:SetActorScale3D({ X = s, Y = s, Z = s })
+    -- 1 = conservar la posicion actual en el mundo
+    sombrero:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
+    log(jinete.datos.nombre .. ": sombrero " .. nombre(modelo) .. " en el hueso " .. hueso)
+end
+
+---------------------------------------------------------------------------
+-- Efecto de particulas
+---------------------------------------------------------------------------
+local function poner_efecto(jinete, paquete)
+    local malla = intenta(function() return jinete.actor.Mesh end)
+    local sistema = carga(paquete)
+    local biblioteca = StaticFindObject("/Script/Niagara.Default__NiagaraFunctionLibrary")
+    if not valido(malla) or not sistema or not valido(biblioteca) then return end
+
+    local cero = { X = 0.0, Y = 0.0, Z = 0.0 }
+    -- 0 = posicion relativa; se destruye con el jinete
+    local efecto = biblioteca:SpawnSystemAttached(sistema, malla, FName("None"), cero,
+        { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }, 0, true, true, 0, true)
+    if valido(efecto) then
+        jinete.efecto = efecto
+        log(jinete.datos.nombre .. ": efecto " .. nombre(sistema))
+    else
+        log("AVISO: no he podido crear el efecto " .. nombre(sistema))
+    end
+end
+
+---------------------------------------------------------------------------
+-- Funciones que usa main.lua
+---------------------------------------------------------------------------
+local function paso(jinete, que, fn)
+    local ok, fallo = pcall(fn)
+    if not ok then log("ERROR en " .. que .. " de " .. jinete.datos.nombre .. ": " .. tostring(fallo)) end
+end
+
+function aspecto.vestir(jinete)
+    local d = jinete.datos
+    jinete.tintes = {}
+    if TENIR then
+        paso(jinete, "el color", function() tenir(jinete, d.luz) end)
+        log(d.nombre .. ": " .. #jinete.tintes .. " colores cambiados")
+    end
+    if SOMBREROS and d.sombrero then
+        paso(jinete, "el sombrero", function() poner_sombrero(jinete, d.sombrero) end)
+    end
+    if EFECTOS and d.efecto then
+        paso(jinete, "el efecto", function() poner_efecto(jinete, d.efecto) end)
+    end
+end
+
+function aspecto.cambiar_color(jinete, color)
+    for _, tinte in ipairs(jinete.tintes or {}) do
+        if valido(tinte.material) then pinta(tinte, color) end
+    end
+end
+
+-- El sombrero es un objeto aparte: hay que retirarlo cuando cae su jinete
+function aspecto.desvestir(jinete)
+    if jinete.sombrero and valido(jinete.sombrero) then
+        intenta(function() jinete.sombrero:K2_DestroyActor() end)
+    end
+    jinete.sombrero, jinete.efecto, jinete.tintes = nil, nil, {}
+end
+
+return aspecto
