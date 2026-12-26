@@ -21,8 +21,10 @@ local cargar = require("cargar")
 -- vida, velocidad y dano multiplican los valores normales del Horseman.
 -- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
 -- luz: color de la luz, el aura y los ojos.
+-- brillo: fuerza de ese color (el rojo se ve mas apagado y necesita mas). aura: tamano del halo.
 -- sombrero: modelo (o lista, por si falta alguno); opcionales subir, giro (grados) y escala.
--- montura: animal que sustituye al caballo; opcionales vuela, subir, giro y escala.
+-- montura: animal que sustituye al caballo; opcionales vuela, subir, giro, escala
+--   y luz (fuerza de las luces que iluminan su cuerpo).
 local DIFICULTAD = 1.0          -- multiplica la vida de los cuatro: 0.5 = mitad, 2.0 = doble
 local JINETES = {
     { nombre = "Peste",  vida = 7.0, tamano = 1.25, velocidad = 0.7, dano = 1.0,
@@ -42,6 +44,7 @@ local JINETES = {
       } },
     { nombre = "Guerra", vida = 5.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
       angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },
+      brillo = 2.5, aura = 1.5,
       sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", escala = 1.2 },
       efecto = "/Game/FX/NS_Skeletal_Fire",
       montura = {
@@ -53,6 +56,7 @@ local JINETES = {
               gesto = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Rear_Anim",
           },
           mezcla = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/BS_Cryptic_Buffalo",
+          luz = 1.5,
       } },
     { nombre = "Hambre", vida = 3.5, tamano = 0.85, velocidad = 1.2, dano = 0.9,
       angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 },

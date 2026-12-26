@@ -29,6 +29,7 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 - Por cada jinete que cae, los que quedan ganan un 15 % de daño y un 10 % de velocidad.
 - Color, sombrero y efecto usan piezas que ya vienen en el juego. Cada parte se desactiva al principio de `Scripts/aspecto.lua`.
 - Peste monta un cuervo gigante, Guerra un búfalo esquelético y Muerte un caballo fantasma (`Scripts/montura.lua`). El caballo original se oculta, pero la zona donde reciben daño sigue siendo la suya. El ritmo, la inclinación y el rebote se ajustan al principio de ese archivo.
+- `brillo` y `aura`, en la ficha de cada jinete, cambian la fuerza del color y el tamaño del halo. Guerra lleva más porque el rojo se ve más apagado.
 - `DIFICULTAD`, en `Scripts/main.lua`, multiplica la vida de los cuatro.
 
 ## Requisitos

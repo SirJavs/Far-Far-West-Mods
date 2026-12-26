@@ -213,7 +213,7 @@ local function tenir_pieza(jinete, pieza, color)
                 if cambia then
                     local tinte = {
                         material = copia, parametro = n,
-                        fuerza = math.max(c.R, c.G, c.B), alfa = c.A or 1.0,
+                        fuerza = math.max(c.R, c.G, c.B) * (jinete.datos.brillo or 1.0), alfa = c.A or 1.0,
                     }
                     if pinta(tinte, color) then
                         table.insert(jinete.tintes, tinte)
@@ -227,6 +227,21 @@ local function tenir_pieza(jinete, pieza, color)
         end
     end
     return cambiados
+end
+
+-- Agranda el halo que rodea al jinete
+local function agrandar_aura(pieza, factor)
+    local hecho = intenta(function()
+        local e = pieza.Elements[1]
+        local x, y = e.BaseSizeX, e.BaseSizeY
+        if type(x) ~= "number" or type(y) ~= "number" or x <= 0 then return nil end
+        e.BaseSizeX, e.BaseSizeY = x * factor, y * factor
+        -- El juego solo relee el tamano al volver a mostrar la pieza
+        pieza:SetVisibility(false, false)
+        pieza:SetVisibility(true, false)
+        return string.format("%.2f -> %.2f", x, pieza.Elements[1].BaseSizeX)
+    end)
+    log("Tamano del aura: " .. (hecho or "no lo puedo cambiar"))
 end
 
 local function piezas(actor)
@@ -254,6 +269,8 @@ local function tenir(jinete, color)
                     -- Mejor sin aura que con el aura del color equivocado
                     intenta(function() pieza:SetVisibility(false, false) end)
                     log_una_vez("oculta" .. nombre(pieza), "No puedo tenir " .. nombre(pieza) .. "; la oculto")
+                elseif jinete.datos.aura then
+                    agrandar_aura(pieza, jinete.datos.aura)
                 end
             elseif clase:find("MeshComponent", 1, true) then
                 tenir_pieza(jinete, pieza, color)
@@ -327,29 +344,56 @@ local function sujetar(objeto, malla, hueso)
     objeto:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
 end
 
--- Luz pequena para que el sombrero se distinga de noche
-local function poner_luz_sombrero(jinete, malla, hueso, centro, ancho)
+-- Luz enganchada a una malla. fuerza multiplica la de la luz original del jinete.
+local function poner_lampara(jinete, malla, hueso, centro, radio, fuerza, color)
     local clase = StaticFindObject("/Script/Engine.PointLight")
-    if not valido(clase) then return end
+    if not valido(clase) then return false end
     local lampara = jinete.actor:GetWorld():SpawnActor(clase, centro, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 })
-    if not valido(lampara) then return end
+    if not valido(lampara) then return false end
     table.insert(jinete.extras, lampara)
 
     local luz = lampara.PointLightComponent
-    if not valido(luz) then return end
+    if not valido(luz) then return false end
     luz:SetMobility(2)
     luz:SetCastShadows(false)
-    luz:SetAttenuationRadius(ancho * 2.5)
+    luz:SetAttenuationRadius(radio)
     local luz_jinete = intenta(function() return jinete.actor.PointLight end)
     local original = valido(luz_jinete) and intenta(function() return luz_jinete.Intensity end)
     if type(original) == "number" and original > 0 then
         intenta(function() luz.IntensityUnits = luz_jinete.IntensityUnits end)
-        luz:SetIntensity(original)
+        luz:SetIntensity(original * fuerza)
     end
-    -- Mitad blanca, mitad del color del jinete
-    local c = jinete.datos.luz
-    luz:SetLightColor({ R = 0.5 + c.R / 2, G = 0.5 + c.G / 2, B = 0.5 + c.B / 2, A = 1.0 }, true)
+    luz:SetLightColor(color, true)
     sujetar(lampara, malla, hueso)
+    return true
+end
+
+-- Luz pequena para que el sombrero se distinga de noche: mitad blanca, mitad de su color
+local function poner_luz_sombrero(jinete, malla, hueso, centro, ancho)
+    local c = jinete.datos.luz
+    poner_lampara(jinete, malla, hueso, centro, ancho * 2.5, 1.0,
+        { R = 0.5 + c.R / 2, G = 0.5 + c.G / 2, B = 0.5 + c.B / 2, A = 1.0 })
+end
+
+-- Una luz a cada lado de la montura, para que su cuerpo brille del color del jinete
+local function iluminar_montura(jinete, fuerza)
+    local cuerpo = jinete.montura.malla
+    local pos = intenta(function() return cuerpo:K2_GetComponentLocation() end)
+    local yaw = intenta(function() return jinete.actor:K2_GetActorRotation().Yaw end)
+    if not pos or type(yaw) ~= "number" then return end
+    local t, lado = jinete.datos.tamano, math.rad(yaw + 90)
+    local puestas = 0
+    for _, signo in ipairs({ -1, 1 }) do
+        local centro = {
+            X = pos.X + math.cos(lado) * 120 * t * signo,
+            Y = pos.Y + math.sin(lado) * 120 * t * signo,
+            Z = pos.Z + 130 * t,
+        }
+        if poner_lampara(jinete, cuerpo, "None", centro, 380 * t, fuerza, jinete.datos.luz) then
+            puestas = puestas + 1
+        end
+    end
+    log(jinete.datos.nombre .. ": " .. puestas .. " luces en la montura")
 end
 
 local function poner_sombrero(jinete, datos)
@@ -445,6 +489,7 @@ function aspecto.vestir(jinete)
             if jinete.montura then
                 table.insert(jinete.extras, jinete.montura.actor)
                 tenir_pieza(jinete, jinete.montura.malla, d.luz)
+                if d.montura.luz then iluminar_montura(jinete, d.montura.luz) end
                 montura.mover(jinete)
             end
         end)
