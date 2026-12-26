@@ -40,7 +40,7 @@ local JINETES = {
               gesto = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Attack",
           },
           mezcla = "/Game/Enemies/Assets/Cryptic/CrypticRaven/BS_Cryptic_Raven",
-          vuela = true, escala = 1.3,
+          vuela = true, escala = 1.1,
       } },
     { nombre = "Guerra", vida = 5.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
       angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },

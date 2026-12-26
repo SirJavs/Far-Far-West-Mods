@@ -198,14 +198,9 @@ local function empezar_mezcla(m)
     return mover_mezcla(m, m.puntos.quieto, m.puntos.andar, 0)
 end
 
-local function distancia(a, b)
-    if not a or not b then return nil end
-    return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2 + (a.Z - b.Z) ^ 2)
-end
-
 -- Coloca el animal con el lomo a la altura y en el sitio del lomo del caballo.
--- Los que pisan el suelo se escalan por la altura del lomo; los que vuelan
--- (datos.vuela), por el largo del cuerpo, y se suben o bajan hasta encajar.
+-- Los que vuelan (datos.vuela) no pisan el suelo: tras aplicar su escala, se suben
+-- o bajan para que el lomo siga a la altura del jinete.
 local function encajar(m, malla, datos, tamano)
     local suelo = vector(function() return malla:K2_GetComponentLocation() end)
     local lomo_caballo = media(malla, { "DEF_Spine_01_B", "DEF_Spine_02_B" })
@@ -237,11 +232,7 @@ local function encajar(m, malla, datos, tamano)
 
     local escala = tamano
     local altura = #lomo > 0 and media(m.malla, lomo)
-    local largo_caballo = distancia(punto(malla, "DEF_Hips"), punto(malla, "DEF_Head_B"))
-    local largo = cabeza and cola and distancia(punto(m.malla, cola), punto(m.malla, cabeza))
-    if datos.vuela and largo_caballo and largo and largo > 1 then
-        escala = limita(largo_caballo / largo, 0.3, 15)
-    elseif suelo and lomo_caballo and altura and altura.Z - suelo.Z > 5 and lomo_caballo.Z - suelo.Z > 5 then
+    if suelo and lomo_caballo and altura and altura.Z - suelo.Z > 5 and lomo_caballo.Z - suelo.Z > 5 then
         escala = (lomo_caballo.Z - suelo.Z) / (altura.Z - suelo.Z)
         if escala < 0.3 or escala > 5 then escala = tamano end
     else
