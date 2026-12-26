@@ -24,7 +24,7 @@ local cargar = require("cargar")
 -- brillo: fuerza de ese color (el rojo se ve mas apagado y necesita mas). aura: tamano del halo.
 -- sombrero: modelo (o lista, por si falta alguno); opcionales subir, giro (grados) y escala.
 -- montura: animal que sustituye al caballo; opcionales vuela, subir, giro, escala
---   y luz (fuerza de las luces que iluminan su cuerpo).
+--   luz (fuerza de las luces que iluminan su cuerpo), cuerpo y ojos (materiales nuevos).
 local DIFICULTAD = 1.0          -- multiplica la vida de los cuatro: 0.5 = mitad, 2.0 = doble
 local JINETES = {
     { nombre = "Peste",  vida = 7.0, tamano = 1.25, velocidad = 0.7, dano = 1.0,
@@ -68,14 +68,16 @@ local JINETES = {
                               "/Game/Meshes/Gameplay/SM_Hat_Aristo" } },
       efecto = "/Game/FX/NS_Skeletal_Voodoo",
       montura = {
-          modelo = "/Game/Mounts/Assets/Meshes/SKM_Mount_Ghost",
+          modelo = "/Game/Characters/Characters/Goat/SKM_GoatRobot",
           animaciones = {
-              quieto = "/Game/Mounts/Assets/Animation/A_Mount_Horse_IdleA",
-              andar = "/Game/Mounts/Assets/Animation/A_Mount_Walk_Forward",
-              correr = "/Game/Mounts/Assets/Animation/A_Mount_Horse_Run",
-              gesto = "/Game/Mounts/Assets/Animation/A_Mount_Horse_Rear",
+              quieto = "/Game/Characters/Characters/Goat/A_GoatRobot_Idle",
+              andar = "/Game/Characters/Characters/Goat/A_GoatRobot_Walk",
+              correr = "/Game/Characters/Characters/Goat/A_GoatRobot_Run",
           },
-          mezcla = "/Game/Mounts/Assets/Meshes/BS_Mount_Horse",
+          mezcla = "/Game/Characters/Characters/Goat/BS_GoatRobot",
+          cuerpo = "/Game/Enemies/Assets/Cryptic/CrypticGrunt/M_Cryptic_Grunt_Dark",
+          ojos = "/Game/Materials/MI_Emit_Cryptic",
+          luz = 1.5,
       },
       invencible = true },
 }

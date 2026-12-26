@@ -10,7 +10,7 @@ El objetivo es **Los Cuatro Jinetes**: un combate contra cuatro versiones del Ho
 |---|---|---|---|
 | `JinetesEscaner` | Guarda en `jinetes_escaneo.txt` los personajes presentes en la partida, con sus propiedades y funciones. Solo lee datos. | `F7` escanear | Funciona en 0.4.0.2 |
 | `JinetesPrueba` | Hace aparecer un Horseman delante del jugador, con un máximo de 4 a la vez. Solo en solitario. | `F8` aparecer, `F6` retirar | Funciona en 0.4.0.2 |
-| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar | Combate, aspecto y búfalo probados en 0.4.0.2; cuervo y caballo fantasma, pendientes |
+| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar | Combate, aspecto y búfalo probados en 0.4.0.2; cuervo y macho cabrío, pendientes |
 
 `JinetesEscaner` no muestra nada en pantalla: el archivo se crea en `Binaries/Win64`.
 
@@ -28,7 +28,7 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 - Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
 - Por cada jinete que cae, los que quedan ganan un 15 % de daño y un 10 % de velocidad.
 - Color, sombrero y efecto usan piezas que ya vienen en el juego. Cada parte se desactiva al principio de `Scripts/aspecto.lua`.
-- Peste monta un cuervo gigante, Guerra un búfalo esquelético y Muerte un caballo fantasma (`Scripts/montura.lua`). El caballo original se oculta, pero la zona donde reciben daño sigue siendo la suya. El ritmo, la inclinación y el rebote se ajustan al principio de ese archivo.
+- Peste monta un cuervo gigante, Guerra un búfalo esquelético y Muerte un macho cabrío negro (`Scripts/montura.lua`). El caballo original se oculta, pero la zona donde reciben daño sigue siendo la suya. El ritmo, la inclinación y el rebote se ajustan al principio de ese archivo.
 - `brillo` y `aura`, en la ficha de cada jinete, cambian la fuerza del color y el tamaño del halo. Guerra lleva más porque el rojo se ve más apagado.
 - `DIFICULTAD`, en `Scripts/main.lua`, multiplica la vida de los cuatro.
 
@@ -61,7 +61,7 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 - [x] Hacer aparecer un Horseman con una tecla
 - [x] Sacar los cuatro con vida, tamaño y velocidad distintos
 - [x] Dar a cada jinete su color, sombrero y efecto
-- [ ] Cambiar las monturas (búfalo de Guerra listo; cuervo de Peste y caballo fantasma de Muerte, pendientes de probar)
+- [ ] Cambiar las monturas (búfalo de Guerra listo; cuervo de Peste y macho cabrío de Muerte, pendientes de confirmar)
 - [ ] Añadir los poderes de cada jinete
 - [ ] Añadir la recompensa
 

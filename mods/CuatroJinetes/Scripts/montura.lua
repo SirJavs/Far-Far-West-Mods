@@ -201,7 +201,7 @@ end
 -- Coloca el animal con el lomo a la altura y en el sitio del lomo del caballo.
 -- Los que vuelan (datos.vuela) no pisan el suelo: tras aplicar su escala, se suben
 -- o bajan para que el lomo siga a la altura del jinete.
-local function encajar(m, malla, datos, tamano)
+local function encajar(m, malla, datos, tamano, modelo)
     local suelo = vector(function() return malla:K2_GetComponentLocation() end)
     local lomo_caballo = media(malla, { "DEF_Spine_01_B", "DEF_Spine_02_B" })
     local todos = huesos(m.malla)
@@ -231,10 +231,25 @@ local function encajar(m, malla, datos, tamano)
     end
 
     local escala = tamano
-    local altura = #lomo > 0 and media(m.malla, lomo)
+    -- Sin huesos reconocibles, el lomo se estima con el tamano del modelo
+    local caja = #lomo == 0 and intenta(function()
+        local l = modelo:GetBounds()
+        return { X = l.Origin.X, Y = l.Origin.Y, Z = l.Origin.Z + l.BoxExtent.Z * 0.3 }
+    end)
+    if caja and type(caja.Z) == "number" and suelo then
+        log("Lomo estimado por el tamano del modelo")
+    else
+        caja = nil
+    end
+    local function medir_lomo(escala_actual)
+        if #lomo > 0 then return media(m.malla, lomo) end
+        return caja and { X = suelo.X, Y = suelo.Y, Z = suelo.Z + caja.Z * escala_actual } or nil
+    end
+
+    local altura = medir_lomo(1.0)
     if suelo and lomo_caballo and altura and altura.Z - suelo.Z > 5 and lomo_caballo.Z - suelo.Z > 5 then
         escala = (lomo_caballo.Z - suelo.Z) / (altura.Z - suelo.Z)
-        if escala < 0.3 or escala > 5 then escala = tamano end
+        if escala < 0.2 or escala > 9 then escala = tamano end
     else
         log("AVISO: no puedo comparar los cuerpos; uso el tamano del jinete")
     end
@@ -242,7 +257,7 @@ local function encajar(m, malla, datos, tamano)
     m.actor:SetActorScale3D({ X = escala, Y = escala, Z = escala })
     m.recto = giro == 0
 
-    altura = #lomo > 0 and media(m.malla, lomo)
+    altura = medir_lomo(escala)
     if suelo and lomo_caballo and altura then
         local destino = {
             X = suelo.X + lomo_caballo.X - altura.X,
@@ -255,6 +270,25 @@ local function encajar(m, malla, datos, tamano)
     end
     log(string.format("Encaje: escala=%.2f, giro=%.0f, lomo caballo=%.0f, lomo montura=%.0f", escala, giro,
         lomo_caballo and suelo and lomo_caballo.Z - suelo.Z or -1, altura and suelo and altura.Z - suelo.Z or -1))
+end
+
+-- Cambia los materiales del animal: los de ojos y luces por uno que brilla, y el resto
+-- por el del cuerpo. Las copias se hacen despues, al tenir, asi que no afecta a otros.
+local function vestir_animal(m, datos)
+    if not datos.cuerpo then return end
+    local cuerpo = cargar(datos.cuerpo)
+    local brillo = datos.ojos and cargar(datos.ojos)
+    if not cuerpo then log("AVISO: no encuentro " .. datos.cuerpo) return end
+    local total = intenta(function() return m.malla:GetNumMaterials() end)
+    if type(total) ~= "number" then return end
+    local notas = {}
+    for i = 0, math.min(total, 12) - 1 do
+        local n = nombre(intenta(function() return m.malla:GetMaterial(i) end)) or "?"
+        local luce = brillo and contiene(n, { "eye", "emit", "emis", "light", "glow", "lamp", "glass" })
+        intenta(function() m.malla:SetMaterial(i, luce and brillo or cuerpo) end)
+        table.insert(notas, n .. (luce and " -> brillo" or " -> cuerpo"))
+    end
+    log("Materiales: " .. table.concat(notas, ", "))
 end
 
 -- Devuelve la montura { actor, malla, ... } o nil si no se ha podido poner
@@ -290,7 +324,8 @@ function montura.poner(jinete, datos)
         if not intenta(function() m.malla:SetSkeletalMeshAsset(modelo) return true end) then
             m.malla:SetSkeletalMesh(modelo, true)
         end
-        encajar(m, malla, datos, jinete.datos.tamano)
+        vestir_animal(m, datos)
+        encajar(m, malla, datos, jinete.datos.tamano, modelo)
         if not empezar_mezcla(m) then
             m.puntos, m.animacion = nil, nil
             log("AVISO: no puedo usar la mezcla; uso animaciones sueltas")
