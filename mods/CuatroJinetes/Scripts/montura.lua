@@ -160,10 +160,14 @@ local function puntos_mezcla(asset)
         local v = vector(function() return datos[i].SampleValue end)
         if n and v then
             table.insert(notas, string.format("%s=(%.0f, %.0f)", n, v.X, v.Y))
-            if not contiene(n, { "left", "right" }) then
+            if not contiene(n, { "left", "right", "back" }) then
                 if contiene(n, { "idle" }) then p.quieto = p.quieto or v
                 elseif contiene(n, { "walk" }) then p.andar = p.andar or v
-                elseif contiene(n, { "run", "sprint" }) then p.correr = p.correr or v end
+                elseif contiene(n, { "run", "sprint" }) then
+                    -- Si hay varias (correr, esprintar), la mas rapida
+                    local lejos = math.abs(v.X) + math.abs(v.Y)
+                    if not p.correr or lejos > math.abs(p.correr.X) + math.abs(p.correr.Y) then p.correr = v end
+                end
             end
         end
     end
@@ -194,7 +198,14 @@ local function empezar_mezcla(m)
     return mover_mezcla(m, m.puntos.quieto, m.puntos.andar, 0)
 end
 
--- Coloca el animal con el lomo a la altura y en el sitio del lomo del caballo
+local function distancia(a, b)
+    if not a or not b then return nil end
+    return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2 + (a.Z - b.Z) ^ 2)
+end
+
+-- Coloca el animal con el lomo a la altura y en el sitio del lomo del caballo.
+-- Los que pisan el suelo se escalan por la altura del lomo; los que vuelan
+-- (datos.vuela), por el largo del cuerpo, y se suben o bajan hasta encajar.
 local function encajar(m, malla, datos, tamano)
     local suelo = vector(function() return malla:K2_GetComponentLocation() end)
     local lomo_caballo = media(malla, { "DEF_Spine_01_B", "DEF_Spine_02_B" })
@@ -209,6 +220,7 @@ local function encajar(m, malla, datos, tamano)
         if not cabeza and contiene(h, { "head" }) then cabeza = h end
         if not cola and contiene(h, { "hip", "pelvis", "tail" }) then cola = h end
     end
+    if #lomo == 0 and cabeza and cola then lomo = { cabeza, cola } end
 
     -- Que miren hacia el mismo lado
     local mira_caballo = rumbo(punto(malla, "DEF_Hips"), punto(malla, "DEF_Head_B"))
@@ -225,11 +237,15 @@ local function encajar(m, malla, datos, tamano)
 
     local escala = tamano
     local altura = #lomo > 0 and media(m.malla, lomo)
-    if suelo and lomo_caballo and altura and altura.Z - suelo.Z > 5 and lomo_caballo.Z - suelo.Z > 5 then
+    local largo_caballo = distancia(punto(malla, "DEF_Hips"), punto(malla, "DEF_Head_B"))
+    local largo = cabeza and cola and distancia(punto(m.malla, cola), punto(m.malla, cabeza))
+    if datos.vuela and largo_caballo and largo and largo > 1 then
+        escala = limita(largo_caballo / largo, 0.3, 15)
+    elseif suelo and lomo_caballo and altura and altura.Z - suelo.Z > 5 and lomo_caballo.Z - suelo.Z > 5 then
         escala = (lomo_caballo.Z - suelo.Z) / (altura.Z - suelo.Z)
         if escala < 0.3 or escala > 5 then escala = tamano end
     else
-        log("AVISO: no puedo comparar los lomos; uso el tamano del jinete")
+        log("AVISO: no puedo comparar los cuerpos; uso el tamano del jinete")
     end
     escala = escala * (datos.escala or 1.0)
     m.actor:SetActorScale3D({ X = escala, Y = escala, Z = escala })
@@ -240,7 +256,7 @@ local function encajar(m, malla, datos, tamano)
         local destino = {
             X = suelo.X + lomo_caballo.X - altura.X,
             Y = suelo.Y + lomo_caballo.Y - altura.Y,
-            Z = suelo.Z + (datos.subir or 0) * tamano,
+            Z = suelo.Z + (datos.subir or 0) * tamano + (datos.vuela and lomo_caballo.Z - altura.Z or 0),
         }
         if not intenta(function() m.actor:K2_SetActorLocation(destino, false, {}, true) return true end) then
             log("AVISO: no he podido centrar la montura")

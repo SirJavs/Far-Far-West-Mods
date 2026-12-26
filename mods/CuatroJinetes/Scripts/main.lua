@@ -22,13 +22,24 @@ local cargar = require("cargar")
 -- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
 -- luz: color de la luz, el aura y los ojos.
 -- sombrero: modelo (o lista, por si falta alguno); opcionales subir, giro (grados) y escala.
--- montura: animal que sustituye al caballo; opcionales subir, giro y escala.
+-- montura: animal que sustituye al caballo; opcionales vuela, subir, giro y escala.
 local DIFICULTAD = 1.0          -- multiplica la vida de los cuatro: 0.5 = mitad, 2.0 = doble
 local JINETES = {
     { nombre = "Peste",  vida = 7.0, tamano = 1.25, velocidad = 0.7, dano = 1.0,
       angulo = -45, distancia = 1800, luz = { R = 0.1, G = 1.0, B = 0.1, A = 1.0 },
       sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Witch" },
-      efecto = "/Game/FX/NS_Skeletal_Acid" },
+      efecto = "/Game/FX/NS_Skeletal_Acid",
+      montura = {
+          modelo = "/Game/Enemies/Assets/Cryptic/CrypticRaven/SKM_Cryptic_Raven",
+          animaciones = {
+              quieto = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Idle",
+              andar = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Run",
+              correr = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Run",
+              gesto = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Attack",
+          },
+          mezcla = "/Game/Enemies/Assets/Cryptic/CrypticRaven/BS_Cryptic_Raven",
+          vuela = true, escala = 1.3,
+      } },
     { nombre = "Guerra", vida = 5.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
       angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },
       sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", escala = 1.2 },
@@ -52,6 +63,16 @@ local JINETES = {
       sombrero = { modelo = { "/Game/Progress/Hats/Graveskeeper/SM_Hat_Graveskeeper",
                               "/Game/Meshes/Gameplay/SM_Hat_Aristo" } },
       efecto = "/Game/FX/NS_Skeletal_Voodoo",
+      montura = {
+          modelo = "/Game/Mounts/Assets/Meshes/SKM_Mount_Ghost",
+          animaciones = {
+              quieto = "/Game/Mounts/Assets/Animation/A_Mount_Horse_IdleA",
+              andar = "/Game/Mounts/Assets/Animation/A_Mount_Walk_Forward",
+              correr = "/Game/Mounts/Assets/Animation/A_Mount_Horse_Run",
+              gesto = "/Game/Mounts/Assets/Animation/A_Mount_Horse_Rear",
+          },
+          mezcla = "/Game/Mounts/Assets/Meshes/BS_Mount_Horse",
+      },
       invencible = true },
 }
 local LUZ_VULNERABLE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
