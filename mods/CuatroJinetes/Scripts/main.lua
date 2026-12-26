@@ -4,7 +4,8 @@
 --   F6  lo cancela y retira a los jinetes creados por este mod
 --
 -- Reglas de esta version:
---   * Cada jinete tiene su vida, tamano, velocidad, color, sombrero y efecto (ver aspecto.lua).
+--   * Cada jinete tiene su vida, tamano, velocidad, color, sombrero, efecto y montura
+--     (ver aspecto.lua y montura.lua).
 --   * Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
 --   * Cada jinete que cae hace mas fuertes a los que quedan.
 --
@@ -21,6 +22,7 @@ local cargar = require("cargar")
 -- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
 -- luz: color de la luz, el aura y los ojos.
 -- sombrero: modelo (o lista, por si falta alguno); opcionales subir, giro (grados) y escala.
+-- montura: animal que sustituye al caballo; opcionales subir, giro y escala.
 local DIFICULTAD = 1.0          -- multiplica la vida de los cuatro: 0.5 = mitad, 2.0 = doble
 local JINETES = {
     { nombre = "Peste",  vida = 7.0, tamano = 1.25, velocidad = 0.7, dano = 1.0,
@@ -30,7 +32,15 @@ local JINETES = {
     { nombre = "Guerra", vida = 5.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
       angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },
       sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", escala = 1.2 },
-      efecto = "/Game/FX/NS_Skeletal_Fire" },
+      efecto = "/Game/FX/NS_Skeletal_Fire",
+      montura = {
+          modelo = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/SKM_Cryptic_Buffalo",
+          animaciones = {
+              quieto = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Idle",
+              andar = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Walk",
+              correr = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Run",
+          },
+      } },
     { nombre = "Hambre", vida = 3.5, tamano = 0.85, velocidad = 1.2, dano = 0.9,
       angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 },
       sombrero = { modelo = "/Game/Progress/Hats/Farmer/SM_Hat_Farmer", escala = 1.2 },
@@ -48,8 +58,8 @@ local FURIA_DANO = 1.15         -- por cada jinete caido
 local FURIA_VELOCIDAD = 1.10
 local ALTURA = 250
 local SOLO_EN_SOLITARIO = true
-local INTERVALO_MS = 500
-local ESPERA_MAXIMA = 40        -- comprobaciones hasta dar la IA por no iniciada (20 s)
+local INTERVALO_MS = 250
+local ESPERA_MAXIMA = 80        -- comprobaciones hasta dar la IA por no iniciada (20 s)
 
 local PAQUETE = "/Game/Enemies/BP_Enemy_Cryptic_Horseman"
 
@@ -216,6 +226,7 @@ local function revisar()
                 preparar(jinete)
             end
         end
+        if jinete.listo then aspecto.actualizar(jinete) end
         if jinete.datos.invencible then
             if solo_invencibles and not jinete.liberado then
                 jinete.liberado = true

@@ -3,6 +3,7 @@
 -- y el combate sigue igual.
 
 local cargar = require("cargar")
+local montura = require("montura")
 
 local aspecto = {}
 
@@ -11,6 +12,7 @@ local TENIR = true
 local SOMBREROS = true
 local EFECTOS = true
 local LUZ_SOMBREROS = true
+local MONTURAS = true
 
 -- Ancho del sombrero respecto a los hombros del jinete (1.0 = igual de ancho)
 local ANCHO_SOMBRERO = 1.2
@@ -393,7 +395,9 @@ end
 -- Efecto de particulas
 ---------------------------------------------------------------------------
 local function poner_efecto(jinete, paquete)
-    local malla = intenta(function() return jinete.actor.Mesh end)
+    -- Con montura nueva, el efecto va en ella: el caballo original esta oculto
+    local malla = jinete.montura and jinete.montura.malla
+        or intenta(function() return jinete.actor.Mesh end)
     local sistema = carga(paquete)
     local biblioteca = StaticFindObject("/Script/Niagara.Default__NiagaraFunctionLibrary")
     if not valido(malla) or not sistema or not valido(biblioteca) then return end
@@ -428,8 +432,24 @@ function aspecto.vestir(jinete)
     if SOMBREROS and d.sombrero then
         paso(jinete, "el sombrero", function() poner_sombrero(jinete, d.sombrero) end)
     end
+    if MONTURAS and d.montura then
+        paso(jinete, "la montura", function()
+            jinete.montura = montura.poner(jinete, d.montura)
+            if jinete.montura then
+                table.insert(jinete.extras, jinete.montura.actor)
+                tenir_pieza(jinete, jinete.montura.malla, d.luz)
+            end
+        end)
+    end
     if EFECTOS and d.efecto then
         paso(jinete, "el efecto", function() poner_efecto(jinete, d.efecto) end)
+    end
+end
+
+-- Se llama en cada comprobacion del combate
+function aspecto.actualizar(jinete)
+    if jinete.montura then
+        intenta(function() montura.actualizar(jinete) end)
     end
 end
 
@@ -444,7 +464,7 @@ function aspecto.desvestir(jinete)
     for _, objeto in ipairs(jinete.extras or {}) do
         if valido(objeto) then intenta(function() objeto:K2_DestroyActor() end) end
     end
-    jinete.extras, jinete.efecto, jinete.tintes = {}, nil, {}
+    jinete.extras, jinete.montura, jinete.efecto, jinete.tintes = {}, nil, nil, {}
 end
 
 return aspecto
