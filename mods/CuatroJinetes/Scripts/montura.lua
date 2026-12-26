@@ -4,14 +4,22 @@
 -- del caballo y se engancha debajo otro animal con su propia animacion.
 -- El caballo solo se oculta cuando el animal nuevo ya esta en su sitio.
 
+local UEHelpers = require("UEHelpers")
 local cargar = require("cargar")
 
 local montura = {}
 
 local PRE = "[CuatroJinetes] [montura] "
 
-local VELOCIDAD_ANDAR = 40      -- por debajo se considera parado
-local VELOCIDAD_CORRER = 600
+-- Movimiento (se puede retocar)
+local PASO_MS = 33              -- cada cuanto se actualiza (33 = 30 veces por segundo)
+local ANDAR = 350               -- velocidad a la que anda del todo
+local CORRER = 1700             -- velocidad a la que corre del todo
+local CARGA_MAXIMA = 0.8        -- 1.0 = animacion de carga completa; menos = trote
+local SUAVIDAD = 3.5            -- cuanto tarda en cambiar de ritmo (menos = mas lento)
+local REBOTE = 0.5              -- cuanto acompana el lomo el vaiven del jinete
+local INCLINACION = 5           -- grados maximos al girar
+local CABECEO = 3               -- grados maximos al arrancar o frenar
 
 -- Huesos del Horseman
 local JINETE = { "RootGrunt", "DEF_Pelvis", "DEF_Head", "DEF_Hand_L", "DEF_Hand_R", "DEF_Foot_L", "DEF_Foot_R", "Weapon" }
@@ -123,12 +131,57 @@ end
 ---------------------------------------------------------------------------
 -- Animal nuevo
 ---------------------------------------------------------------------------
-local function animar(m, cual, ritmo)
+local function limita(v, minimo, maximo) return math.max(minimo, math.min(maximo, v)) end
+
+local function mezcla(a, b, f) return a + (b - a) * f end
+
+-- Reproduce una animacion suelta
+local function animar(m, cual, repetir)
     if m.animacion ~= cual and m.animaciones[cual] then
-        m.malla:PlayAnimation(m.animaciones[cual], true)
+        m.malla:PlayAnimation(m.animaciones[cual], repetir)
         m.animacion = cual
     end
-    intenta(function() m.malla:SetPlayRate(ritmo or 1.0) end)
+end
+
+-- En la mezcla del juego, cada animacion ocupa un punto. Busca los de quieto, andar y correr.
+local function puntos_mezcla(asset)
+    local datos = intenta(function() return asset.SampleData end)
+    local total = datos and intenta(function() return #datos end) or 0
+    local p, notas = {}, {}
+    for i = 1, total do
+        local n = intenta(function() return datos[i].Animation:GetFName():ToString() end)
+        local v = vector(function() return datos[i].SampleValue end)
+        if n and v then
+            table.insert(notas, string.format("%s=(%.0f, %.0f)", n, v.X, v.Y))
+            if not contiene(n, { "left", "right" }) then
+                if contiene(n, { "idle" }) then p.quieto = p.quieto or v
+                elseif contiene(n, { "walk" }) then p.andar = p.andar or v
+                elseif contiene(n, { "run", "sprint" }) then p.correr = p.correr or v end
+            end
+        end
+    end
+    log("Mezcla: " .. (#notas > 0 and table.concat(notas, ", ") or "no puedo leer sus puntos"))
+    if not p.quieto or not p.correr then return nil end
+    if not p.andar then
+        p.andar = { X = mezcla(p.quieto.X, p.correr.X, 0.4), Y = mezcla(p.quieto.Y, p.correr.Y, 0.4), Z = 0.0 }
+    end
+    return p
+end
+
+local function mover_mezcla(m, desde, hasta, f)
+    local punto_nuevo = { X = mezcla(desde.X, hasta.X, f), Y = mezcla(desde.Y, hasta.Y, f), Z = 0.0 }
+    local instancia = intenta(function() return m.malla:GetAnimInstance() end)
+    if not valido(instancia) then return false end
+    return intenta(function() instancia:SetBlendSpacePosition(punto_nuevo) return true end)
+        or intenta(function() instancia:SetBlendSpaceInput(punto_nuevo) return true end)
+        or false
+end
+
+local function empezar_mezcla(m)
+    if not m.puntos then return false end
+    m.malla:PlayAnimation(m.mezcla, true)
+    m.animacion = "mezcla"
+    return mover_mezcla(m, m.puntos.quieto, m.puntos.andar, 0)
 end
 
 -- Coloca el animal con el lomo a la altura y en el sitio del lomo del caballo
@@ -170,6 +223,7 @@ local function encajar(m, malla, datos, tamano)
     end
     escala = escala * (datos.escala or 1.0)
     m.actor:SetActorScale3D({ X = escala, Y = escala, Z = escala })
+    m.recto = giro == 0
 
     altura = #lomo > 0 and media(m.malla, lomo)
     if suelo and lomo_caballo and altura then
@@ -201,6 +255,10 @@ function montura.poner(jinete, datos)
         m.animaciones[cual] = cargar(ruta)
         if not m.animaciones[cual] then log("AVISO: no encuentro " .. ruta) end
     end
+    if datos.mezcla then
+        m.mezcla = cargar(datos.mezcla)
+        if m.mezcla then m.puntos = puntos_mezcla(m.mezcla) end
+    end
 
     local pos = vector(function() return malla:K2_GetComponentLocation() end)
     local r = malla:K2_GetComponentRotation()
@@ -215,10 +273,15 @@ function montura.poner(jinete, datos)
             m.malla:SetSkeletalMesh(modelo, true)
         end
         encajar(m, malla, datos, jinete.datos.tamano)
-        animar(m, "quieto")
+        if not empezar_mezcla(m) then
+            m.puntos, m.animacion = nil, nil
+            log("AVISO: no puedo usar la mezcla; uso animaciones sueltas")
+            animar(m, "quieto", true)
+        end
         -- 1 = conservar la posicion actual en el mundo
         actor:K2_AttachToComponent(malla, FName("None"), 1, 1, 1, false)
         assert(ocultar_caballo(malla), "no se ha podido ocultar el caballo")
+        m.base = vector(function() return m.malla.RelativeLocation end)
     end)
     if not ok then
         log("ERROR: " .. tostring(fallo) .. "; se queda el caballo")
@@ -229,24 +292,154 @@ function montura.poner(jinete, datos)
     return m
 end
 
--- Elige la animacion segun la velocidad. Se llama en cada comprobacion del combate.
-function montura.actualizar(jinete)
-    local m = jinete.montura
-    if not m or not valido(m.actor) or not valido(m.malla) then return end
+---------------------------------------------------------------------------
+-- Movimiento
+---------------------------------------------------------------------------
+-- Ritmo de las patas: acompana a la velocidad sin acelerarse demasiado
+local function ritmo(m, rapidez)
+    local objetivo = 1.0
+    if rapidez > 30 then
+        objetivo = rapidez < ANDAR and limita(rapidez / ANDAR, 0.7, 1.0)
+            or mezcla(1.0, 1.25, limita((rapidez - ANDAR) / (CORRER - ANDAR), 0, 1))
+    end
+    if math.abs(objetivo - (m.ritmo or 0)) > 0.03 then
+        intenta(function() m.malla:SetPlayRate(objetivo) end)
+        m.ritmo = objetivo
+    end
+end
 
-    local v = vector(function() return jinete.actor:GetVelocity() end)
-    if v then
-        local rapidez = math.sqrt(v.X * v.X + v.Y * v.Y)
-        if rapidez < VELOCIDAD_ANDAR then
-            animar(m, "quieto")
-        elseif rapidez < VELOCIDAD_CORRER then
-            animar(m, "andar", math.max(0.7, rapidez / 300))
+local function patas(m, rapidez)
+    if m.puntos then
+        local p = m.puntos
+        if rapidez < ANDAR then
+            mover_mezcla(m, p.quieto, p.andar, rapidez / ANDAR)
         else
-            animar(m, "correr", math.min(1.8, math.max(0.8, rapidez / 1200)))
+            mover_mezcla(m, p.andar, p.correr,
+                limita((rapidez - ANDAR) / (CORRER - ANDAR), 0, 1) * CARGA_MAXIMA)
         end
+    elseif rapidez < 40 then
+        animar(m, "quieto", true)
+    elseif rapidez < 1100 then
+        animar(m, "andar", true)
+    else
+        animar(m, "correr", true)
+    end
+    ritmo(m, rapidez)
+end
+
+-- Cuando el jinete ataca parado, el animal se encabrita con el
+local function gesto(jinete, m, ahora)
+    if m.gesto_hasta then
+        if ahora < m.gesto_hasta then return true end
+        m.gesto_hasta, m.rapidez, m.ritmo = nil, 0, nil
+        if m.puntos then empezar_mezcla(m) end
+        return false
+    end
+    local n = intenta(function() return jinete.actor:GetCurrentMontage():GetFName():ToString() end)
+    local ataca = n ~= nil and contiene(n, { "attack" })
+    local empieza = ataca and n ~= m.ultimo_ataque
+    m.ultimo_ataque = ataca and n or nil
+    if not empieza or m.rapidez > ANDAR or not m.animaciones.gesto then return false end
+
+    local dura = intenta(function() return m.animaciones.gesto:GetPlayLength() end)
+    if type(dura) ~= "number" or dura <= 0 or dura > 6 then dura = 1.5 end
+    animar(m, "gesto", false)
+    intenta(function() m.malla:SetPlayRate(1.0) end)
+    m.gesto_hasta = ahora + dura
+    return true
+end
+
+-- Peso del cuerpo: el lomo acompana al jinete, se inclina al girar y cabecea al arrancar
+local function cuerpo(jinete, m, dt, aceleracion)
+    if not m.base then return end
+    local malla = jinete.actor.Mesh
+    local cadera = punto(malla, "DEF_Pelvis")
+    local suelo = vector(function() return malla:K2_GetComponentLocation() end)
+    local sube = 0
+    if cadera and suelo then
+        local altura = cadera.Z - suelo.Z
+        m.altura_media = mezcla(m.altura_media or altura, altura, limita(dt * 1.5, 0, 1))
+        local tope = 14 * jinete.datos.tamano
+        sube = limita((altura - m.altura_media) * REBOTE, -tope * 0.4, tope)
     end
 
-    -- Si el juego esconde al jinete (por ejemplo, al teletransportarse), tambien al animal
+    local yaw = intenta(function() return jinete.actor:K2_GetActorRotation().Yaw end)
+    local giro = 0
+    if type(yaw) == "number" then
+        if m.yaw then giro = ((yaw - m.yaw + 540) % 360 - 180) / dt end
+        m.yaw = yaw
+    end
+    local f = limita(dt * 5, 0, 1)
+    local rapido = limita(m.rapidez / 800, 0, 1)
+    m.lado = mezcla(m.lado or 0, limita(giro * 0.05, -INCLINACION, INCLINACION) * rapido, f)
+    m.morro = mezcla(m.morro or 0, limita(-aceleracion * 0.003, -CABECEO, CABECEO), f)
+
+    m.sube = mezcla(m.sube or 0, sube, limita(dt * 14, 0, 1))
+    -- La malla mira hacia su eje Y: inclinarse de lado es Pitch y cabecear es Roll
+    local inclina = m.recto and { Pitch = m.lado, Yaw = 0.0, Roll = m.morro } or nil
+    intenta(function()
+        m.actor:K2_SetActorRelativeLocation({ X = m.base.X, Y = m.base.Y, Z = m.base.Z + m.sube / m.escala_padre },
+            false, {}, true)
+    end)
+    if inclina then
+        intenta(function() m.actor:K2_SetActorRelativeRotation(inclina, false, {}, true) end)
+    end
+end
+
+local function nombre_mundo()
+    local mundo = intenta(UEHelpers.GetWorld)
+    return valido(mundo) and intenta(function() return mundo:GetFullName() end) or nil
+end
+
+-- Un paso de movimiento. Devuelve false cuando la montura ya no existe.
+local function avanzar(jinete, m)
+    if jinete.montura ~= m or nombre_mundo() ~= m.mundo then return false end
+    if not jinete.actor or not valido(jinete.actor) or not valido(m.actor) or not valido(m.malla) then return false end
+
+    local ahora = os.clock()
+    local dt = limita(ahora - (m.reloj or ahora - PASO_MS / 1000), 0.005, 0.2)
+    m.reloj = ahora
+
+    local v = vector(function() return jinete.actor:GetVelocity() end)
+    local real = v and math.sqrt(v.X * v.X + v.Y * v.Y) or 0
+    local antes = m.rapidez
+    m.rapidez = mezcla(antes, real, 1 - math.exp(-dt * SUAVIDAD))
+    m.maxima = math.max(m.maxima or 0, real)
+
+    if not gesto(jinete, m, ahora) then patas(m, m.rapidez) end
+    cuerpo(jinete, m, dt, (m.rapidez - antes) / dt)
+    return true
+end
+
+-- Empieza a mover la montura. Se llama cuando jinete.montura ya esta puesta.
+function montura.mover(jinete)
+    local m = jinete.montura
+    m.mundo, m.rapidez = nombre_mundo(), 0
+    -- El desplazamiento es relativo a la malla del jinete, que puede estar escalada
+    local e = vector(function() return jinete.actor.Mesh:K2_GetComponentScale() end)
+    m.escala_padre = e and e.Z > 0.01 and e.Z or 1.0
+
+    local fallos, id = 0, nil
+    local function paso()
+        local ok, sigue = pcall(avanzar, jinete, m)
+        if not ok then
+            fallos = fallos + 1
+            if fallos == 1 then log("ERROR al mover: " .. tostring(sigue)) end
+        end
+        if fallos > 5 or (ok and not sigue) then
+            log(string.format("%s: fin del movimiento, velocidad maxima=%.0f", jinete.datos.nombre, m.maxima or 0))
+            if id then CancelDelayedAction(id) end
+            return true
+        end
+        return false
+    end
+    id = LoopInGameThreadWithDelay(PASO_MS, paso)
+end
+
+-- Si el juego esconde al jinete (por ejemplo, al teletransportarse), tambien al animal
+function montura.actualizar(jinete)
+    local m = jinete.montura
+    if not m or not valido(m.actor) then return end
     local oculto = intenta(function() return jinete.actor.bHidden end) == true
     if oculto ~= (m.oculto or false) then
         intenta(function() m.actor:SetActorHiddenInGame(oculto) end)

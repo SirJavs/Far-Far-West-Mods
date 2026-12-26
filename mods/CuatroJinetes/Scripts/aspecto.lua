@@ -438,6 +438,7 @@ function aspecto.vestir(jinete)
             if jinete.montura then
                 table.insert(jinete.extras, jinete.montura.actor)
                 tenir_pieza(jinete, jinete.montura.malla, d.luz)
+                montura.mover(jinete)
             end
         end)
     end

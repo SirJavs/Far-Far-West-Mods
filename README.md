@@ -28,7 +28,7 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 - Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
 - Por cada jinete que cae, los que quedan ganan un 15 % de daño y un 10 % de velocidad.
 - Color, sombrero y efecto usan piezas que ya vienen en el juego. Cada parte se desactiva al principio de `Scripts/aspecto.lua`.
-- Guerra monta un búfalo esquelético en lugar del caballo (`Scripts/montura.lua`). El caballo original se oculta, pero la zona donde recibe daño sigue siendo la suya.
+- Guerra monta un búfalo esquelético en lugar del caballo (`Scripts/montura.lua`). El caballo original se oculta, pero la zona donde recibe daño sigue siendo la suya. El ritmo, la inclinación y el rebote se ajustan al principio de ese archivo.
 - `DIFICULTAD`, en `Scripts/main.lua`, multiplica la vida de los cuatro.
 
 ## Requisitos
@@ -60,7 +60,7 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 - [x] Hacer aparecer un Horseman con una tecla
 - [x] Sacar los cuatro con vida, tamaño y velocidad distintos
 - [x] Dar a cada jinete su color, sombrero y efecto
-- [ ] Cambiar las monturas (búfalo de Guerra hecho, falta probarlo)
+- [ ] Cambiar las monturas (búfalo de Guerra puesto; falta probar el movimiento nuevo)
 - [ ] Añadir los poderes de cada jinete
 - [ ] Añadir la recompensa
 
