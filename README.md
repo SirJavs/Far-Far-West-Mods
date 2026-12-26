@@ -20,14 +20,15 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 
 | Jinete | Vida | Tamaño | Velocidad | Daño | Color | Sombrero | Efecto |
 |---|---|---|---|---|---|---|---|
-| Peste | x1,5 | x1,25 | x0,7 | x1,0 | Verde | Rata | Ácido |
-| Guerra | x1,0 | x1,0 | x1,4 | x1,3 | Rojo | Toro | Fuego |
-| Hambre | x0,7 | x0,85 | x1,2 | x0,9 | Ámbar | Granjero | Moscas |
-| Muerte | x1,5 | x1,4 | x1,0 | x1,2 | Morado | Sepulturero | Vudú |
+| Peste | x7 | x1,25 | x0,7 | x1,0 | Verde | Bruja | Ácido |
+| Guerra | x5 | x1,0 | x1,4 | x1,3 | Rojo | Toro | Fuego |
+| Hambre | x3,5 | x0,85 | x1,2 | x0,9 | Ámbar | Granjero | Moscas |
+| Muerte | x7 | x1,4 | x1,0 | x1,2 | Morado | Sepulturero | Vudú |
 
 - Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
 - Por cada jinete que cae, los que quedan ganan un 15 % de daño y un 10 % de velocidad.
 - Color, sombrero y efecto usan piezas que ya vienen en el juego. Cada parte se desactiva al principio de `Scripts/aspecto.lua`.
+- `DIFICULTAD`, en `Scripts/main.lua`, multiplica la vida de los cuatro.
 
 ## Requisitos
 

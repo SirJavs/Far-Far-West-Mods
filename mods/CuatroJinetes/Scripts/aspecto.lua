@@ -2,12 +2,18 @@
 -- Usa solo piezas que ya vienen en el juego. Si algo falla, se anota en el log
 -- y el combate sigue igual.
 
+local cargar = require("cargar")
+
 local aspecto = {}
 
 -- Pon false para desactivar una parte (por ejemplo, si el juego se cierra)
 local TENIR = true
 local SOMBREROS = true
 local EFECTOS = true
+local LUZ_SOMBREROS = true
+
+-- Ancho del sombrero respecto a los hombros del jinete (1.0 = igual de ancho)
+local ANCHO_SOMBRERO = 1.2
 
 local PRE = "[CuatroJinetes] [aspecto] "
 local anotado = {}              -- para no repetir los mismos datos en el log
@@ -81,16 +87,14 @@ local function lista(coleccion)
     return salida
 end
 
-local function carga(paquete)
-    local corto = paquete:match("([^/]+)$")
-    local completo = paquete .. "." .. corto
-    local objeto = StaticFindObject(completo)
-    if not valido(objeto) then
-        intenta(function() LoadAsset(paquete) end)
-        objeto = StaticFindObject(completo)
+-- Carga el primero que exista de una lista de paquetes (o de uno solo)
+local function carga(paquetes)
+    if type(paquetes) == "string" then paquetes = { paquetes } end
+    for _, paquete in ipairs(paquetes) do
+        local objeto = cargar(paquete)
+        if objeto then return objeto end
+        log("AVISO: no encuentro " .. paquete)
     end
-    if valido(objeto) then return objeto end
-    log("AVISO: no encuentro " .. paquete)
     return nil
 end
 
@@ -281,11 +285,71 @@ local function hueso_cabeza(malla)
     return mejor, mejor_pos
 end
 
+local function posicion(malla, hueso)
+    local p = intenta(function() return malla:GetSocketLocation(FName(hueso)) end)
+    local t = p and intenta(function() return { X = p.X, Y = p.Y, Z = p.Z } end)
+    if t and type(t.X) == "number" and type(t.Y) == "number" and type(t.Z) == "number" then return t end
+    return nil
+end
+
+-- Distancia entre los hombros: sirve de regla para cualquier tamano de jinete
+local function ancho_hombros(malla, tamano)
+    local a, b = posicion(malla, "DEF_Arm_L"), posicion(malla, "DEF_Arm_R")
+    if a and b then
+        local d = math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2 + (a.Z - b.Z) ^ 2)
+        if d > 5 and d < 1000 then return d end
+    end
+    log_una_vez("hombros", "AVISO: no puedo medir los hombros; uso un ancho aproximado")
+    return 45 * tamano
+end
+
+local function medidas(modelo)
+    local m = intenta(function()
+        local l = modelo:GetBounds()
+        return { x = l.BoxExtent.X, y = l.BoxExtent.Y, z = l.BoxExtent.Z,
+                 cx = l.Origin.X, cy = l.Origin.Y, cz = l.Origin.Z }
+    end)
+    if m and type(m.x) == "number" and type(m.y) == "number" and type(m.z) == "number"
+        and type(m.cz) == "number" and math.max(m.x, m.y) > 0.1 then
+        return m
+    end
+    return nil
+end
+
+local function sujetar(jinete, objeto, malla, hueso)
+    -- 1 = conservar la posicion actual en el mundo
+    objeto:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
+    table.insert(jinete.extras, objeto)
+end
+
+-- Luz pequena para que el sombrero se distinga de noche
+local function poner_luz_sombrero(jinete, malla, hueso, centro, ancho)
+    local clase = StaticFindObject("/Script/Engine.PointLight")
+    if not valido(clase) then return end
+    local lampara = jinete.actor:GetWorld():SpawnActor(clase, centro, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 })
+    if not valido(lampara) then return end
+    table.insert(jinete.extras, lampara)
+
+    local luz = lampara.PointLightComponent
+    luz:SetMobility(2)
+    luz:SetCastShadows(false)
+    luz:SetAttenuationRadius(ancho * 2.5)
+    local original = intenta(function() return jinete.actor.PointLight.Intensity end)
+    if type(original) == "number" and original > 0 then
+        intenta(function() luz.IntensityUnits = jinete.actor.PointLight.IntensityUnits end)
+        luz:SetIntensity(original)
+    end
+    -- Mitad blanca, mitad del color del jinete
+    local c = jinete.datos.luz
+    luz:SetLightColor({ R = 0.5 + c.R / 2, G = 0.5 + c.G / 2, B = 0.5 + c.B / 2, A = 1.0 }, true)
+    lampara:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
+end
+
 local function poner_sombrero(jinete, datos)
     local malla = intenta(function() return jinete.actor.Mesh end)
     if not valido(malla) then log("AVISO: no encuentro el cuerpo del jinete") return end
 
-    local hueso, pos = hueso_cabeza(malla)
+    local hueso, cabeza = hueso_cabeza(malla)
     if not hueso then
         log_una_vez("sincabeza", "AVISO: no encuentro el hueso de la cabeza; sin sombreros")
         return
@@ -294,23 +358,35 @@ local function poner_sombrero(jinete, datos)
     local clase = StaticFindObject("/Script/Engine.StaticMeshActor")
     if not modelo or not valido(clase) then return end
 
-    local t = jinete.datos.tamano
-    local giro = jinete.actor:K2_GetActorRotation()
+    local hombros = ancho_hombros(malla, jinete.datos.tamano)
+    local ancho = hombros * ANCHO_SOMBRERO * (datos.escala or 1.0)
+    local m = medidas(modelo)
+    local escala, base = jinete.datos.tamano * 1.8, 0
+    if m then
+        escala = ancho / (2 * math.max(m.x, m.y))
+        base = (m.cz - m.z) * escala        -- parte de abajo del sombrero
+    end
+    -- El borde inferior queda a media altura del craneo
+    local z = cabeza.Z + hombros * (datos.subir or 0.4) - base
+
+    local yaw = jinete.actor:K2_GetActorRotation().Yaw + (datos.giro or 0)
     local sombrero = jinete.actor:GetWorld():SpawnActor(clase,
-        { X = pos.X, Y = pos.Y, Z = pos.Z + (datos.subir or 0) * t },
-        { Pitch = 0.0, Yaw = giro.Yaw + (datos.giro or 0), Roll = 0.0 })
+        { X = cabeza.X, Y = cabeza.Y, Z = z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 })
     if not valido(sombrero) then log("AVISO: no he podido crear el sombrero") return end
-    jinete.sombrero = sombrero
 
     local parte = sombrero.StaticMeshComponent
     parte:SetMobility(2)                -- movil: si no, no puede seguir a la cabeza
     parte:SetCollisionEnabled(0)        -- que no pare las balas
     parte:SetStaticMesh(modelo)
-    local s = t * (datos.escala or 1.0)
-    sombrero:SetActorScale3D({ X = s, Y = s, Z = s })
-    -- 1 = conservar la posicion actual en el mundo
-    sombrero:K2_AttachToComponent(malla, FName(hueso), 1, 1, 1, false)
-    log(jinete.datos.nombre .. ": sombrero " .. nombre(modelo) .. " en el hueso " .. hueso)
+    sombrero:SetActorScale3D({ X = escala, Y = escala, Z = escala })
+    sujetar(jinete, sombrero, malla, hueso)
+    log(string.format("%s: sombrero %s, hombros=%.0f, medidas=%s, escala=%.2f", jinete.datos.nombre,
+        nombre(modelo), hombros, m and string.format("%.0fx%.0fx%.0f", 2 * m.x, 2 * m.y, 2 * m.z) or "?", escala))
+
+    if LUZ_SOMBREROS then
+        poner_luz_sombrero(jinete, malla, hueso,
+            { X = cabeza.X, Y = cabeza.Y, Z = cabeza.Z + hombros * 1.6 }, ancho)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -344,7 +420,7 @@ end
 
 function aspecto.vestir(jinete)
     local d = jinete.datos
-    jinete.tintes = {}
+    jinete.tintes, jinete.extras = {}, {}
     if TENIR then
         paso(jinete, "el color", function() tenir(jinete, d.luz) end)
         log(d.nombre .. ": " .. #jinete.tintes .. " colores cambiados")
@@ -363,12 +439,12 @@ function aspecto.cambiar_color(jinete, color)
     end
 end
 
--- El sombrero es un objeto aparte: hay que retirarlo cuando cae su jinete
+-- El sombrero y su luz son objetos aparte: hay que retirarlos cuando cae su jinete
 function aspecto.desvestir(jinete)
-    if jinete.sombrero and valido(jinete.sombrero) then
-        intenta(function() jinete.sombrero:K2_DestroyActor() end)
+    for _, objeto in ipairs(jinete.extras or {}) do
+        if valido(objeto) then intenta(function() objeto:K2_DestroyActor() end) end
     end
-    jinete.sombrero, jinete.efecto, jinete.tintes = nil, nil, {}
+    jinete.extras, jinete.efecto, jinete.tintes = {}, nil, {}
 end
 
 return aspecto

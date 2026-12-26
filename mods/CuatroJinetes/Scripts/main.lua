@@ -12,6 +12,7 @@
 
 local UEHelpers = require("UEHelpers")
 local aspecto = require("aspecto")
+local cargar = require("cargar")
 
 ---------------------------------------------------------------------------
 -- Ajustes (se pueden cambiar; hay que reiniciar el juego)
@@ -19,23 +20,25 @@ local aspecto = require("aspecto")
 -- vida, velocidad y dano multiplican los valores normales del Horseman.
 -- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
 -- luz: color de la luz, el aura y los ojos.
--- sombrero: subir = altura sobre la cabeza, giro = grados, escala = tamano.
+-- sombrero: modelo (o lista, por si falta alguno); opcionales subir, giro (grados) y escala.
+local DIFICULTAD = 1.0          -- multiplica la vida de los cuatro: 0.5 = mitad, 2.0 = doble
 local JINETES = {
-    { nombre = "Peste",  vida = 1.5, tamano = 1.25, velocidad = 0.7, dano = 1.0,
+    { nombre = "Peste",  vida = 7.0, tamano = 1.25, velocidad = 0.7, dano = 1.0,
       angulo = -45, distancia = 1800, luz = { R = 0.1, G = 1.0, B = 0.1, A = 1.0 },
-      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Rat", subir = 10 },
+      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Witch" },
       efecto = "/Game/FX/NS_Skeletal_Acid" },
-    { nombre = "Guerra", vida = 1.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
+    { nombre = "Guerra", vida = 5.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
       angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },
-      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", subir = 10 },
+      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", escala = 1.2 },
       efecto = "/Game/FX/NS_Skeletal_Fire" },
-    { nombre = "Hambre", vida = 0.7, tamano = 0.85, velocidad = 1.2, dano = 0.9,
+    { nombre = "Hambre", vida = 3.5, tamano = 0.85, velocidad = 1.2, dano = 0.9,
       angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 },
-      sombrero = { modelo = "/Game/Progress/Hats/Farmer/SM_Hat_Farmer", subir = 10 },
+      sombrero = { modelo = "/Game/Progress/Hats/Farmer/SM_Hat_Farmer", escala = 1.2 },
       efecto = "/Game/FX/VFX_Enviro/NS_Flies" },
-    { nombre = "Muerte", vida = 1.5, tamano = 1.4,  velocidad = 1.0, dano = 1.2,
+    { nombre = "Muerte", vida = 7.0, tamano = 1.4,  velocidad = 1.0, dano = 1.2,
       angulo = 45, distancia = 1800, luz = { R = 0.5, G = 0.0, B = 1.0, A = 1.0 },
-      sombrero = { modelo = "/Game/Progress/Hats/Graveskeeper/SM_Hat_Graveskeeper", subir = 10 },
+      sombrero = { modelo = { "/Game/Progress/Hats/Graveskeeper/SM_Hat_Graveskeeper",
+                              "/Game/Meshes/Gameplay/SM_Hat_Aristo" } },
       efecto = "/Game/FX/NS_Skeletal_Voodoo",
       invencible = true },
 }
@@ -49,7 +52,6 @@ local INTERVALO_MS = 500
 local ESPERA_MAXIMA = 40        -- comprobaciones hasta dar la IA por no iniciada (20 s)
 
 local PAQUETE = "/Game/Enemies/BP_Enemy_Cryptic_Horseman"
-local CLASE = PAQUETE .. ".BP_Enemy_Cryptic_Horseman_C"
 
 ---------------------------------------------------------------------------
 -- Utilidades
@@ -136,8 +138,8 @@ end
 -- Se llama cuando el juego ya ha iniciado la IA y ha fijado sus propios valores
 local function preparar(jinete)
     local d = jinete.datos
-    multiplica(jinete, "health", d.vida)
-    multiplica(jinete, "defaultHealRuntime", d.vida)
+    multiplica(jinete, "health", d.vida * DIFICULTAD)
+    multiplica(jinete, "defaultHealRuntime", d.vida * DIFICULTAD)
     multiplica(jinete, "runSpeed", d.velocidad)
     multiplica(jinete, "walkSpeed", d.velocidad)
     multiplica(jinete, "damageBoost", d.dano)
@@ -310,11 +312,7 @@ local function empezar()
         return
     end
 
-    local clase = StaticFindObject(CLASE)
-    if not valido(clase) then
-        LoadAsset(PAQUETE)
-        clase = StaticFindObject(CLASE)
-    end
+    local clase = cargar(PAQUETE, "BP_Enemy_Cryptic_Horseman_C")
     if not valido(clase) then
         log("No he podido cargar el Horseman.")
         return

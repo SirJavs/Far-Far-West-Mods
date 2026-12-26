@@ -60,7 +60,10 @@ local function obtener_clase()
     local clase = StaticFindObject(CLASE)
     if not valido(clase) then
         log("El Horseman no estaba en memoria; lo cargo")
-        LoadAsset(PAQUETE)
+        intenta(function()
+            local ayuda = StaticFindObject("/Script/AssetRegistry.Default__AssetRegistryHelpers")
+            ayuda:GetAsset({ PackageName = FName(PAQUETE), AssetName = FName("BP_Enemy_Cryptic_Horseman_C") })
+        end)
         clase = StaticFindObject(CLASE)
     end
     return clase
