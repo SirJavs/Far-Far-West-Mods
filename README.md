@@ -7,11 +7,12 @@ Mod para [Far Far West](https://store.steampowered.com/app/3124540/) que añade 
 - Cada jinete tiene su color, sombrero, montura, ataques y poderes.
 - Uno de los contratos del mapa de misiones lleva su cartel de SE BUSCA. En esa misión son el jefe final.
 - También puedes llamarlos con una tecla en cualquier misión.
+- De 1 a 4 jugadores.
 - Un acceso directo busca versiones nuevas, las descarga y te avisa antes de abrir el juego.
 
-> **Versión 0.9.0, en pruebas.** Hecha para Far Far West 0.4.0.2. De momento solo funciona **jugando en solitario**.
+> **Versión 0.10.0, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
 
-**Contenido:** [Instalación](#instalación) · [El paso del Hotfix](#el-paso-del-hotfix) · [Cómo se juega](#cómo-se-juega) · [Los jinetes](#los-jinetes) · [Actualizaciones](#actualizaciones) · [Desinstalar](#desinstalar) · [Problemas](#problemas) · [Ajustes](#ajustes) · [Créditos](#créditos)
+**Contenido:** [Instalación](#instalación) · [El paso del Hotfix](#el-paso-del-hotfix) · [Cómo se juega](#cómo-se-juega) · [Cooperativo](#cooperativo) · [Los jinetes](#los-jinetes) · [Actualizaciones](#actualizaciones) · [Desinstalar](#desinstalar) · [Problemas](#problemas) · [Ajustes](#ajustes) · [Créditos](#créditos)
 
 ## Instalación
 
@@ -66,7 +67,7 @@ Así el mod no se actualiza solo.
 
 | Tecla | Qué hace |
 |---|---|
-| `F5` | Llama a los cuatro jinetes delante de ti, dentro de una misión |
+| `F5` | Llama a los cuatro jinetes delante de ti, dentro de una misión (solo el anfitrión) |
 | `F6` | Los retira |
 | `F3` | Adelanta el siguiente poder (para probar) |
 | `F4` | Te lleva al jefe de la misión (para probar; la misión puede no cerrarse bien) |
@@ -79,6 +80,17 @@ Así el mod no se actualiza solo.
 - Cada jinete que cae da a los demás un 15 % más de daño y un 10 % más de velocidad.
 - Muerte hereda una versión débil del poder de cada jinete caído. Importa el orden en que los matas.
 - Solo uno usa su poder a la vez, y antes brilla más durante un segundo.
+
+## Cooperativo
+
+De 2 a 4 jugadores, **todos con el mod y la misma versión**. Lo más fácil es que todos abran el juego con el acceso directo, que lo pone al día.
+
+- El **anfitrión** lleva el combate: el cartel, `F5` y los poderes son cosa suya. Los demás ven a los jinetes con el mismo aspecto.
+- El juego ya da más vida a los enemigos cuantos más seáis. Además, con más jugadores hay más charcos, cuervos, espectros y meteoritos, y menos pausa entre poderes.
+- Los poderes van cambiando de objetivo. Los charcos, el fuego, la embestida y la hambruna afectan a todos los que pillen.
+- El empujón de la embestida solo mueve al anfitrión; los demás reciben el daño, pero no el empujón.
+
+Si entra alguien **sin el mod**, verá Horseman normales y puede que no le cargue la arena del jefe. Para jugar con gente que no lo tiene, el anfitrión puede poner `COOPERATIVO = false` en `Scripts\red.lua`: con más de un jugador, el mod se aparta.
 
 ## Los jinetes
 
@@ -115,19 +127,22 @@ Quedan en tu PC `%LOCALAPPDATA%\CuatroJinetes`, con la copia de tus partidas, y 
 | Qué pasa | Qué hacer |
 |---|---|
 | Ningún mod funciona y `UE4SS.log` acaba en `PS scan timed out` | Falta [el Hotfix](#el-paso-del-hotfix), o una actualización del juego ha vuelto a romper UE4SS |
-| `F5` no hace nada | Entra solo en una misión: en el lobby o con más jugadores no aparecen |
+| `F5` no hace nada | Entra en una misión, y que lo pulse el anfitrión. En el lobby no aparecen |
 | Aviso de que no se han podido buscar actualizaciones | Comprueba tu conexión. El juego se abre con la versión que tienes |
+| Un amigo ve a los jinetes verdes y a caballo | No tiene el mod o tiene otra versión. Que abra el juego con el acceso directo |
 | El juego no arranca tras una actualización | Cambia el nombre de `dwmapi.dll`, en `Binaries\Win64`, para jugar sin mods |
 
 Registros: `FarFarWest\Binaries\Win64\ue4ss\UE4SS.log` (juego) y `%LOCALAPPDATA%\CuatroJinetes\registro.txt` (actualizador).
 
 ## Ajustes
 
-Los archivos están en `ue4ss\Mods\CuatroJinetes\Scripts`. Los ajustes van al principio de cada uno y se aplican al reiniciar el juego. **Cada actualización los devuelve a su valor original.**
+Los archivos están en `ue4ss\Mods\CuatroJinetes\Scripts`. Los ajustes van al principio de cada uno y se aplican al reiniciar el juego. **Cada actualización los devuelve a su valor original.** En cooperativo mandan los del anfitrión, salvo el aspecto, que lo pone cada PC.
 
 | Archivo | Ajustes principales |
 |---|---|
-| `main.lua` | `DIFICULTAD` (vida de los cuatro) y la ficha de cada jinete |
+| `main.lua` | `DIFICULTAD` (vida de los cuatro) y `EXTRA_JUGADORES` (vida extra según cuántos seáis) |
+| `fichas.lua` | La ficha de cada jinete: vida, tamaño, velocidad, color, sombrero y montura |
+| `red.lua` | `COOPERATIVO` |
 | `poderes.lua` | `DANO` (daño de los poderes), pausas, tamaños y qué partes están activas |
 | `cartel.lua` | `PROBABILIDAD` de que salga el cartel (`1.0` = siempre) |
 | `mision.lua` | `SOLO_CON_CARTEL = false` para que sean el jefe de todas las misiones |
@@ -149,7 +164,7 @@ Los dibujos están en `imagenes`. Son blancos porque el juego les da color, y ha
 - [ ] Cuervo de Peste y macho cabrío de Muerte, pendientes de confirmar
 - [ ] Poderes y jefe final de misión, hechos y sin probar en el juego
 - [ ] Instalador y actualizaciones, hechos y sin probar en otro PC
-- [ ] Cooperativo
+- [ ] Cooperativo de 2 a 4 jugadores, hecho y sin probar en el juego
 - [ ] Recompensa propia
 
 ## Créditos

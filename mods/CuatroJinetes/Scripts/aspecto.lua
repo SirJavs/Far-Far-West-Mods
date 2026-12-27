@@ -7,6 +7,8 @@ local montura = require("montura")
 
 local aspecto = {}
 
+aspecto.LUZ_VULNERABLE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
+
 -- Pon false para desactivar una parte (por ejemplo, si el juego se cierra)
 local TENIR = true
 local SOMBREROS = true
@@ -471,6 +473,12 @@ end
 local function paso(jinete, que, fn)
     local ok, fallo = pcall(fn)
     if not ok then log("ERROR en " .. que .. " de " .. jinete.datos.nombre .. ": " .. tostring(fallo)) end
+end
+
+function aspecto.luz(jinete, color)
+    local luz = intenta(function() return jinete.actor.PointLight end)
+    local hecho = valido(luz) and intenta(function() luz:SetLightColor(color, true) return true end)
+    if not hecho then log("AVISO: no puedo cambiar la luz de " .. jinete.datos.nombre) end
 end
 
 function aspecto.vestir(jinete)

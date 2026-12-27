@@ -9,6 +9,8 @@ local UEHelpers = require("UEHelpers")
 local cargar = require("cargar")
 local cartel = require("cartel")
 local novedades = require("novedades")
+local red = require("red")
+local cliente = require("cliente")
 
 local mision = {}
 
@@ -16,7 +18,7 @@ local mision = {}
 -- Ajustes
 ---------------------------------------------------------------------------
 local ACTIVADO = true
-local SOLO_CON_CARTEL = true    -- false = sustituyen al jefe de todas las misiones en solitario
+local SOLO_CON_CARTEL = true    -- false = sustituyen al jefe de todas las misiones
 local INTERVALO_MS = 1000
 local CERCA = 6000              -- distancia maxima entre la arena y el jefe recien salido
 local ESPERA_FINAL = 15         -- segundos que se dan al juego para cerrar la mision
@@ -75,11 +77,7 @@ local function nombre_mundo()
     return id(intenta(UEHelpers.GetWorld))
 end
 
-local function jugador()
-    local j = intenta(UEHelpers.GetPlayer)
-    if clase_de(j) == "BP_Player_C" then return j end
-    return nil
-end
+local jugador = red.jugador
 
 -- Mensaje en pantalla, el mismo que usa el juego para sus avisos
 local function aviso(texto)
@@ -188,7 +186,7 @@ local function preparar()
         return
     end
     e.datos = estudiar(g)
-    if combate.contar_jugadores() > 1 then
+    if not red.permitido() then
         e.fase = "fuera"
         log("Partida con mas jugadores; se queda el jefe original")
         return
@@ -265,7 +263,7 @@ local function esperar()
     end
     if not e.marcado then e.marcado = cartel.marcar() end
     if combate.en_marcha() then return end      -- combate de prueba con F5
-    if logico("bossSpawned") ~= true and combate.contar_jugadores() > 1 then
+    if logico("bossSpawned") ~= true and not red.permitido() then
         restaurar("Ha entrado otro jugador")
         return
     end
@@ -319,6 +317,13 @@ local function paso()
     if not mundo then return end
     intenta(cartel.paso)
     intenta(novedades.paso)
+    if red.soy_anfitrion() == false then
+        -- Invitado: el combate lo lleva el anfitrion; aqui solo se viste a los jinetes
+        if mundo ~= e.mundo then e = { mundo = mundo } end
+        if not e.marcado and cartel.es_su_mision() then e.marcado = cartel.marcar() end
+        cliente.buscar()
+        return
+    end
     if mundo ~= e.mundo then e = { mundo = mundo, fase = "nuevo" } end
     -- Mision repetida en el mismo mapa: la arena anterior ya no existe y hay otra nueva
     if e.generador and not valido(e.generador) and not combate.en_marcha() and buscar_generador() then
@@ -339,7 +344,7 @@ local function probar()
     end
     local j, centro = jugador(), lugar(e.generador)
     if not j or not centro or combate.en_marcha() then return end
-    if combate.contar_jugadores() > 1 then return end
+    if not red.permitido() then return end
     local este = e
     intenta(function()
         j:K2_TeleportTo({ X = centro.X + 1500, Y = centro.Y, Z = centro.Z + 400 }, { Pitch = 0.0, Yaw = 180.0, Roll = 0.0 })

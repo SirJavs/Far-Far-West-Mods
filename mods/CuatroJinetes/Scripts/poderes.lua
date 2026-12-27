@@ -7,11 +7,14 @@
 --
 -- Solo uno usa su poder a la vez, y antes avisa: brilla mas durante un segundo.
 -- Cuando cae un jinete, Muerte hereda una version debil de su poder.
+-- Con varios jugadores lo decide todo el anfitrion: los poderes se reparten entre todos.
 -- Ademas, cada uno repite mas su ataque favorito de los que ya trae el Horseman.
 
 local UEHelpers = require("UEHelpers")
 local cargar = require("cargar")
 local aspecto = require("aspecto")
+local red = require("red")
+local efectos = require("efectos")
 
 local poderes = {}
 
@@ -25,18 +28,19 @@ local HERENCIA = true
 
 local DANO = 1.0                -- multiplica el dano de los poderes
 local AVISO = 1.2               -- segundos de aviso antes de cada poder
-local PAUSA = 5.0               -- segundos entre un poder y el siguiente
+local PAUSA = { 5.0, 4.3, 3.6, 3.0 }   -- segundos entre poderes, segun cuantos seais
 local PRIMERO = 6.0             -- segundos hasta el primer poder
 local ALCANCE = 5000            -- 100 = 1 metro
 
 -- De referencia: un meteorito del juego quita 7 y su explosion mas grande, 30
-local ACIDO = { charcos = 4, debil = 2, cada = 0.75, radio = 230, dura = 8, dano = 2 }
+-- extra: cuantos mas por cada jugador a partir del segundo
+local ACIDO = { charcos = 4, extra = 2, debil = 2, cada = 0.75, radio = 230, dura = 8, dano = 2 }
 local FUEGO = { radio = 180, dura = 5, dano = 2 }
 local EMBESTIDA = { velocidad = 2600, dura = 1.0, choque = 230, dano = 12, debil = 6 }
 local FURIA = { vida = 0.4, velocidad = 1.25, dano = 1.25 }
-local HAMBRUNA = { radio = 900, dura = 8, debil = 4, lento = -180, dano = 2, cura = 0.02 }
-local CRIAS = { cuervos = 2, espectros = 3, maximo = 4 }
-local SIEGA = { meteoritos = 5, cada = 0.5, onda = 12 }
+local HAMBRUNA = { radio = efectos.HAMBRUNA_RADIO, dura = 8, debil = 4, dano = 2, cura = 0.02 }
+local CRIAS = { cuervos = 2, espectros = 3, maximo = 4, extra = 1 }
+local SIEGA = { meteoritos = 5, extra = 3, cada = 0.5 }
 
 -- Ataques que ya trae el Horseman
 local FAVORITO = { Peste = "F_Attack_Missiles", Guerra = "F_Attack_Strikes",
@@ -53,15 +57,6 @@ local CLASES = {
     dano = "/Game/Gamework/DamageTypes/BP_DamageType_Enemy",
 }
 local ELEMENTO = { normal = 0, acido = 7, fuego = 8 }
-
-local CONSEJOS = {
-    charcos = "Peste te persigue con acido: no te pares",
-    cuervos = "Peste llama a sus cuervos",
-    embestida = "Guerra va a embestir: apartate a un lado",
-    hambruna = "Hambre te roba la vida: alejate de el",
-    espectros = "Muerte levanta a sus espectros",
-    siega = "La Siega: esquiva los circulos y salta la onda",
-}
 
 ---------------------------------------------------------------------------
 -- Utilidades
@@ -120,14 +115,6 @@ local function clase(cual)
     return clases[cual]
 end
 
--- El jugador, solo si es un personaje vivo (al caer pasa a ser otra cosa)
-local function jugador()
-    local j = intenta(UEHelpers.GetPlayer)
-    if not valido(j) then return nil end
-    if nombre(intenta(function() return j:GetClass() end)) ~= "BP_Player_C" then return nil end
-    return j
-end
-
 local function pies(actor)
     local l = lugar(actor)
     if not l then return nil end
@@ -137,10 +124,60 @@ local function pies(actor)
     return l
 end
 
-local function en_suelo(actor)
-    local m = intenta(function() return actor.CharacterMovement end)
+local function en_suelo(jugador)
+    -- El movimiento de los invitados lo calcula su PC, que manda este dato
+    if not jugador.propio then
+        local dicho = intenta(function() return jugador.actor.clientMovingOnGround end)
+        if type(dicho) == "boolean" then return dicho end
+    end
+    local m = intenta(function() return jugador.actor.CharacterMovement end)
     return valido(m) and intenta(function() return m:IsMovingOnGround() end) == true
 end
+
+-- Jugadores en pie, con el sitio que pisan. La lista se renueva una vez por segundo.
+local function actualizar_gente()
+    if p.ahora >= (p.proxima_lista or 0) then
+        p.proxima_lista = p.ahora + 1
+        local antes = {}
+        for _, g in ipairs(p.gente) do antes[g.nombre] = g end
+        p.gente = {}
+        for _, j in ipairs(red.vivos()) do
+            local n = nombre(j)
+            if n then
+                table.insert(p.gente, { nombre = n, actor = j, propio = red.es_local(j) or #red.personajes() == 1,
+                    suelo = antes[n] and antes[n].suelo })
+            end
+        end
+    end
+    for i = #p.gente, 1, -1 do
+        local g = p.gente[i]
+        g.lugar = lugar(g.actor)
+        if not g.lugar then
+            table.remove(p.gente, i)
+        elseif not g.suelo or en_suelo(g) then
+            g.suelo = pies(g.actor) or g.suelo
+        end
+    end
+end
+
+-- Los que ese jinete puede alcanzar
+local function a_tiro(jinete)
+    local a, lista = lugar(jinete.actor), {}
+    for _, g in ipairs(p.gente) do
+        if a and g.lugar and plano(a, g.lugar) < ALCANCE then table.insert(lista, g) end
+    end
+    return lista
+end
+
+-- Va rotando para que no le toque siempre al mismo
+local function siguiente_objetivo(jinete)
+    local lista = a_tiro(jinete)
+    if #lista == 0 then return nil end
+    p.rueda = p.rueda + 1
+    return lista[p.rueda % #lista + 1]
+end
+
+local function de_mas() return math.max(0, #p.gente - 1) end
 
 -- Crea un objeto del juego. Con dueno, su dano cuenta como suyo; sin dueno, no hace dano.
 local function crear(cual, sitio, dueno, escala)
@@ -161,26 +198,17 @@ local function quitar(objeto)
     if valido(objeto) then intenta(function() objeto:K2_DestroyActor() end) end
 end
 
-local function herir(causante, cantidad, elemento)
-    local j, tipo = jugador(), clase("dano")
-    local l = j and lugar(j)
+local function herir(jugador, causante, cantidad, elemento)
+    local tipo, l = clase("dano"), lugar(jugador.actor)
     if not l or not tipo or not valido(causante) then return false end
     local ok, fallo = pcall(function()
-        j:F_ServerDamages(cantidad * DANO, tipo, causante, elemento, FName("None"), l)
+        jugador.actor:F_ServerDamages(cantidad * DANO, tipo, causante, elemento, FName("None"), l)
     end)
     if not ok and not contado.herir then
         contado.herir = true
         log("ERROR: no puedo hacer dano: " .. tostring(fallo))
     end
     return ok
-end
-
-local function consejo(cual)
-    if contado[cual] then return end
-    contado[cual] = true
-    local j = jugador()
-    local estado = j and intenta(function() return j.PlayerState end)
-    if valido(estado) then intenta(function() estado:F_ShortMessage_Server(FText(CONSEJOS[cual])) end) end
 end
 
 local function vivo(jinete)
@@ -207,17 +235,18 @@ local function revisar_zonas()
     end
     if p.ahora < (p.proximo_dano or 0) then return end
     p.proximo_dano = p.ahora + 0.5
-    local l = p.jugador and pies(p.jugador)
-    if not l then return end
-    for _, z in ipairs(p.zonas) do
-        if p.ahora >= z.desde and plano(l, z.sitio) < z.radio and math.abs(l.Z - z.sitio.Z) < 120 then
-            -- El dueno puede haber caido: vale cualquier jinete en pie
-            local causante = vivo(z.jinete) and z.jinete.actor
-            for _, otro in ipairs(p.jinetes) do
-                if not causante and vivo(otro) then causante = otro.actor end
+    for _, g in ipairs(p.gente) do
+        local l = pies(g.actor)
+        for _, z in ipairs(l and p.zonas or {}) do
+            if p.ahora >= z.desde and plano(l, z.sitio) < z.radio and math.abs(l.Z - z.sitio.Z) < 120 then
+                -- El dueno puede haber caido: vale cualquier jinete en pie
+                local causante = vivo(z.jinete) and z.jinete.actor
+                for _, otro in ipairs(p.jinetes) do
+                    if not causante and vivo(otro) then causante = otro.actor end
+                end
+                if causante then herir(g, causante, z.dano, z.elemento) end
+                break           -- varios charcos juntos no suman
             end
-            if causante then herir(causante, z.dano, z.elemento) end
-            return              -- varios charcos juntos no suman
         end
     end
 end
@@ -237,7 +266,7 @@ end
 local function llamar(cual, cuantos, jinete, altura)
     local l = lugar(jinete.actor)
     if not l then return end
-    cuantos = math.min(cuantos, CRIAS.maximo - contar_crias())
+    cuantos = math.min(cuantos, CRIAS.maximo + de_mas() * CRIAS.extra - contar_crias())
     for i = 1, cuantos do
         local a = 2 * math.pi * i / cuantos
         local o = crear(cual, { X = l.X + math.cos(a) * 450, Y = l.Y + math.sin(a) * 450, Z = l.Z + altura })
@@ -252,31 +281,37 @@ end
 local PODER = {}
 
 function PODER.charcos(jinete, debil)
-    local quedan, siguiente = debil and ACIDO.debil or ACIDO.charcos, p.ahora
+    local quedan = debil and ACIDO.debil or ACIDO.charcos + de_mas() * ACIDO.extra
+    local cada, siguiente = ACIDO.cada / math.max(1, #p.gente), p.ahora
+    local fin = p.ahora + 8
     return function()
-        if p.ahora >= siguiente and p.jugador and p.suelo then
-            siguiente = p.ahora + ACIDO.cada
-            quedan = quedan - 1
-            poner_zona("acido", p.suelo, jinete, ACIDO, 1.0)
+        if p.ahora >= siguiente then
+            local g = siguiente_objetivo(jinete)
+            if g and g.suelo then
+                siguiente = p.ahora + cada
+                quedan = quedan - 1
+                poner_zona("acido", g.suelo, jinete, ACIDO, 1.0)
+            end
         end
-        return quedan <= 0 or p.ahora > siguiente + 3
+        return quedan <= 0 or p.ahora > fin
     end
 end
 
 function PODER.cuervos(jinete)
-    llamar("cuervo", CRIAS.cuervos, jinete, 400)
+    llamar("cuervo", CRIAS.cuervos + de_mas() * CRIAS.extra, jinete, 400)
 end
 
 function PODER.embestida(jinete, debil)
     local actor = jinete.actor
-    local desde, hacia = lugar(actor), p.jugador and lugar(p.jugador)
+    local victima = siguiente_objetivo(jinete)
+    local desde, hacia = lugar(actor), victima and victima.lugar
     if not desde or not hacia then return end
     local d = plano(desde, hacia)
     if d < 1 then return end
     local dir = { X = (hacia.X - desde.X) / d, Y = (hacia.Y - desde.Y) / d }
     -- Se pasa un poco de largo, nunca mas
     local hasta = p.ahora + math.min(EMBESTIDA.dura, (d + 500) / EMBESTIDA.velocidad)
-    local anterior, golpeado, sube = desde, false, 150.0
+    local anterior, golpeados, total, sube = desde, {}, 0, 150.0
     local function empuja()
         intenta(function()
             actor:LaunchCharacter({ X = dir.X * EMBESTIDA.velocidad, Y = dir.Y * EMBESTIDA.velocidad, Z = sube }, true, true)
@@ -287,40 +322,27 @@ function PODER.embestida(jinete, debil)
     return function()
         local aqui = lugar(actor)
         if not aqui then return true end
-        local j = p.jugador and lugar(p.jugador)
-        if j and not golpeado and math.abs(j.Z - aqui.Z) < 300
-            and a_tramo(j, anterior, aqui) < EMBESTIDA.choque then
-            golpeado = true
-            herir(actor, debil and EMBESTIDA.debil or EMBESTIDA.dano, ELEMENTO.normal)
-            intenta(function() p.jugador:LaunchCharacter({ X = dir.X * 700, Y = dir.Y * 700, Z = 350.0 }, true, true) end)
+        for _, g in ipairs(p.gente) do
+            if not golpeados[g.nombre] and math.abs(g.lugar.Z - aqui.Z) < 300
+                and a_tramo(g.lugar, anterior, aqui) < EMBESTIDA.choque then
+                golpeados[g.nombre], total = true, total + 1
+                herir(g, actor, debil and EMBESTIDA.debil or EMBESTIDA.dano, ELEMENTO.normal)
+                -- A los invitados los mueve su propio PC: el empujon solo sirve para el anfitrion
+                if g.propio then
+                    intenta(function() g.actor:LaunchCharacter({ X = dir.X * 700, Y = dir.Y * 700, Z = 350.0 }, true, true) end)
+                end
+            end
         end
         if not debil and plano(anterior, aqui) > 100 then
             poner_zona("fuego", pies(actor) or aqui, jinete, FUEGO, 0.5)
         end
         anterior = aqui
         if p.ahora >= hasta then
-            log(string.format("Embestida: %.0f metros%s", plano(desde, aqui) / 100, golpeado and ", te ha dado" or ""))
+            log(string.format("Embestida: %.0f metros, golpeados: %d", plano(desde, aqui) / 100, total))
             return true
         end
         empuja()
         return false
-    end
-end
-
--- La lentitud se suma al empezar y se resta al acabar, como hacen los efectos del juego
-local function lentitud(poner)
-    if poner and not p.lento and p.jugador then
-        local j = p.jugador
-        local ok, fallo = pcall(function() j:F_UpdateSpeed(HAMBRUNA.lento + 0.0) end)
-        if ok then p.lento = j else log("ERROR: no puedo ralentizar: " .. tostring(fallo)) end
-        log("Lentitud puesta: buffMoveSpeed=" .. tostring(numero(j, "buffMoveSpeed")))
-    elseif not poner and p.lento then
-        local j = p.lento
-        p.lento = nil
-        if valido(j) then
-            intenta(function() j:F_UpdateSpeed(-HAMBRUNA.lento + 0.0) end)
-            log("Lentitud quitada: buffMoveSpeed=" .. tostring(numero(j, "buffMoveSpeed")))
-        end
     end
 end
 
@@ -329,17 +351,23 @@ function PODER.hambruna(jinete, debil)
     local muerde = p.ahora + 1
     aspecto.resplandor(jinete, HAMBRUNA.radio)
     return function()
-        local a, b = lugar(jinete.actor), p.jugador and lugar(p.jugador)
-        local cerca = a and b and plano(a, b) < HAMBRUNA.radio and math.abs(a.Z - b.Z) < 600
-        if p.ahora >= hasta then return true end      -- parar_activo lo deja todo como estaba
-        lentitud(cerca == true)
-        if cerca and p.ahora >= muerde then
-            muerde = p.ahora + 1
-            if herir(jinete.actor, HAMBRUNA.dano, ELEMENTO.normal) and not debil then
-                local vida, tope = numero(jinete.actor, "health"), jinete.vida_maxima
-                if vida and tope and vida > 0 and vida < tope then
-                    intenta(function() jinete.actor.health = math.min(tope, vida + tope * HAMBRUNA.cura) end)
-                end
+        local a = lugar(jinete.actor)
+        if not a or p.ahora >= hasta then return true end      -- parar_activo lo deja todo como estaba
+        local toca, mordidos, frena, yo = p.ahora >= muerde, 0, false, nil
+        if toca then muerde = p.ahora + 1 end
+        for _, g in ipairs(p.gente) do
+            if g.propio then yo = g.actor end
+            if plano(a, g.lugar) < HAMBRUNA.radio and math.abs(a.Z - g.lugar.Z) < 600 then
+                if g.propio then frena = true end       -- a los demas los frena su propio PC
+                if toca and herir(g, jinete.actor, HAMBRUNA.dano, ELEMENTO.normal) then mordidos = mordidos + 1 end
+            end
+        end
+        efectos.lentitud(frena, yo)
+        if mordidos > 0 and not debil then
+            local vida, tope = numero(jinete.actor, "health"), jinete.vida_maxima
+            if vida and tope and vida > 0 and vida < tope then
+                intenta(function() jinete.actor.health = math.min(tope, vida + tope * HAMBRUNA.cura) end)
+                red.enviar(jinete.actor, "health")
             end
         end
         return false
@@ -347,27 +375,28 @@ function PODER.hambruna(jinete, debil)
 end
 
 function PODER.espectros(jinete)
-    llamar("espectro", CRIAS.espectros, jinete, 60)
+    llamar("espectro", CRIAS.espectros + de_mas() * CRIAS.extra, jinete, 60)
 end
 
 function PODER.siega(jinete)
-    local quedan, siguiente, onda = SIEGA.meteoritos, p.ahora, p.ahora + 1.0
+    local quedan, siguiente, onda = SIEGA.meteoritos + de_mas() * SIEGA.extra, p.ahora, p.ahora + 1.0
+    local cada = SIEGA.cada / math.max(1, #p.gente)
     return function()
         if quedan > 0 and p.ahora >= siguiente then
-            siguiente = p.ahora + SIEGA.cada
+            siguiente = p.ahora + cada
             quedan = quedan - 1
-            local s = p.jugador and p.suelo
+            local g = siguiente_objetivo(jinete)
+            local s = g and g.suelo
             if s then
-                -- Uno de cada dos va a por ti; los demas te cierran el paso
-                local a, d = math.random() * 2 * math.pi, quedan % 2 == 0 and 0 or 550
+                -- Casi la mitad van a por alguien; los demas cierran el paso
+                local a, d = math.random() * 2 * math.pi, math.random() < 0.45 and 0 or 550
                 crear("meteorito", { X = s.X + math.cos(a) * d, Y = s.Y + math.sin(a) * d, Z = s.Z }, jinete.actor)
             end
         end
         if onda and p.ahora >= onda then
             onda = nil
             local s = pies(jinete.actor)
-            local o = s and crear("onda", s, jinete.actor)
-            if o and numero(o, "damages") then intenta(function() o.damages = SIEGA.onda * DANO end) end
+            if s then crear("onda", s, jinete.actor) end
         end
         return quedan <= 0 and not onda
     end
@@ -384,12 +413,12 @@ local function parar_activo()
     local a = p.activo
     p.activo = nil
     if not a then return end
-    lentitud(false)
+    efectos.lentitud(false)
     if a.jinete.actor and valido(a.jinete.actor) then
         aspecto.avisar(a.jinete, false)
         aspecto.resplandor(a.jinete, nil)
     end
-    p.proximo = p.ahora + PAUSA
+    p.proximo = p.ahora + PAUSA[math.max(1, math.min(#p.gente, #PAUSA))]
 end
 
 -- Siguiente poder de un jinete, por orden. Muerte anade los heredados y, si esta sola, la Siega.
@@ -407,7 +436,7 @@ local function elegir_poder(jinete)
     jinete.turno_poder = (jinete.turno_poder or 0) % #lista + 1
     local n, debil = lista[jinete.turno_poder][1], lista[jinete.turno_poder][2]
     -- Con el campo ya lleno de criaturas, pasa al siguiente
-    if (n == "cuervos" or n == "espectros") and contar_crias() >= CRIAS.maximo and #lista > 1 then
+    if (n == "cuervos" or n == "espectros") and contar_crias() >= CRIAS.maximo + de_mas() * CRIAS.extra and #lista > 1 then
         jinete.turno_poder = jinete.turno_poder % #lista + 1
         n, debil = lista[jinete.turno_poder][1], lista[jinete.turno_poder][2]
     end
@@ -416,8 +445,7 @@ end
 
 local function puede(jinete)
     if not vivo(jinete) or intenta(function() return jinete.actor.bHidden end) == true then return false end
-    local a, b = lugar(jinete.actor), p.jugador and lugar(p.jugador)
-    return a ~= nil and b ~= nil and plano(a, b) < ALCANCE
+    return #a_tiro(jinete) > 0
 end
 
 local function turno()
@@ -429,7 +457,7 @@ local function turno()
             if n then
                 p.activo = { jinete = jinete, poder = n, debil = debil, empieza = p.ahora + AVISO }
                 aspecto.avisar(jinete, true)
-                if not debil then consejo(n) end
+                if not debil then efectos.consejo(n) end
                 log(jinete.datos.nombre .. " prepara " .. n .. (debil and " (heredado)" or ""))
                 return
             end
@@ -440,7 +468,7 @@ end
 
 local function revisar_activo()
     local a = p.activo
-    if not vivo(a.jinete) or not p.jugador then parar_activo() return end
+    if not vivo(a.jinete) or #p.gente == 0 then parar_activo() return end
     if not a.lanzado then
         if p.ahora < a.empieza then return end
         a.lanzado = true
@@ -497,7 +525,7 @@ end
 -- Funciones que usa main.lua
 ---------------------------------------------------------------------------
 function poderes.empezar(jinetes, multiplica)
-    p = { jinetes = jinetes, multiplica = multiplica, zonas = {}, crias = {}, herencia = {},
+    p = { jinetes = jinetes, multiplica = multiplica, zonas = {}, crias = {}, herencia = {}, gente = {}, rueda = 0,
           ahora = os.clock(), orden = 0, proximo = os.clock() + PRIMERO }
     for cual in pairs(CLASES) do
         if not clase(cual) then log("AVISO: no encuentro " .. CLASES[cual]) end
@@ -508,9 +536,7 @@ end
 function poderes.paso()
     if not p or not PODERES then return end
     p.ahora = os.clock()
-    p.jugador = jugador()
-    if p.lento and p.jugador and nombre(p.lento) ~= nombre(p.jugador) then p.lento = nil end
-    if p.jugador and (en_suelo(p.jugador) or not p.suelo) then p.suelo = pies(p.jugador) or p.suelo end
+    actualizar_gente()
 
     revisar_zonas()
     for _, jinete in ipairs(p.jinetes) do
@@ -521,7 +547,7 @@ function poderes.paso()
     end
     if p.activo then
         revisar_activo()
-    elseif p.jugador and p.ahora >= p.proximo then
+    elseif #p.gente > 0 and p.ahora >= p.proximo then
         turno()
     end
 end
@@ -536,6 +562,15 @@ function poderes.ha_caido(jinete)
     end
 end
 
+-- Para contarselo a los demas PC: numero del poder y senales
+local INDICE = {}
+for i, n in ipairs(red.PODERES) do INDICE[n] = i end
+function poderes.que_hace(jinete)
+    local a = p and p.activo
+    if not a or a.jinete ~= jinete then return 0, 0 end
+    return INDICE[a.poder], a.lanzado and red.ACTIVO or red.AVISA
+end
+
 -- Para probar: adelanta el siguiente poder
 function poderes.adelantar()
     if p and not p.activo then p.proximo = 0 end
@@ -548,6 +583,8 @@ function poderes.terminar(mismo_mapa)
         parar_activo()
         for _, z in ipairs(p.zonas) do quitar(z.objeto) end
         for _, c in ipairs(p.crias) do quitar(c) end
+    else
+        efectos.olvidar()
     end
     p = nil
 end

@@ -5,7 +5,8 @@
 --   F6  lo cancela y retira a los jinetes creados por este mod
 --   F3  adelanta el siguiente poder (para probar)
 --
--- En solitario, los jinetes son tambien el jefe final de las misiones (ver mision.lua).
+-- Los jinetes son tambien el jefe final de la mision que lleva su cartel (ver mision.lua).
+-- Con varios jugadores, el combate lo lleva el anfitrion y cada PC viste a los jinetes (cliente.lua).
 --
 -- Reglas de esta version:
 --   * Cada jinete tiene su vida, tamano, velocidad, color, sombrero, efecto y montura
@@ -21,79 +22,22 @@ local aspecto = require("aspecto")
 local cargar = require("cargar")
 local mision = require("mision")
 local poderes = require("poderes")
+local red = require("red")
+local cliente = require("cliente")
+local efectos = require("efectos")
+local JINETES = require("fichas")
 
 ---------------------------------------------------------------------------
 -- Ajustes (se pueden cambiar; hay que reiniciar el juego)
 ---------------------------------------------------------------------------
--- vida, velocidad y dano multiplican los valores normales del Horseman.
--- angulo: grados respecto a donde miras. distancia: 100 = 1 metro.
--- luz: color de la luz, el aura y los ojos.
--- brillo: fuerza de ese color (el rojo se ve mas apagado y necesita mas). aura: tamano del halo.
--- sombrero: modelo (o lista, por si falta alguno); opcionales subir, giro (grados) y escala.
--- montura: animal que sustituye al caballo; opcionales vuela, subir, giro, escala
---   luz (fuerza de las luces que iluminan su cuerpo), cuerpo y ojos (materiales nuevos).
+-- Los datos de cada jinete estan en fichas.lua.
 local DIFICULTAD = 1.0          -- multiplica la vida de los cuatro: 0.5 = mitad, 2.0 = doble
-local JINETES = {
-    { nombre = "Peste",  vida = 7.0, tamano = 1.25, velocidad = 0.7, dano = 1.0,
-      angulo = -45, distancia = 1800, luz = { R = 0.1, G = 1.0, B = 0.1, A = 1.0 },
-      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Witch" },
-      efecto = "/Game/FX/NS_Skeletal_Acid",
-      montura = {
-          modelo = "/Game/Enemies/Assets/Cryptic/CrypticRaven/SKM_Cryptic_Raven",
-          animaciones = {
-              quieto = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Idle",
-              andar = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Run",
-              correr = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Run",
-              gesto = "/Game/Enemies/Assets/Cryptic/CrypticRaven/A_Cryptic_Raven_Attack",
-          },
-          mezcla = "/Game/Enemies/Assets/Cryptic/CrypticRaven/BS_Cryptic_Raven",
-          vuela = true, escala = 1.1,
-      } },
-    { nombre = "Guerra", vida = 5.0, tamano = 1.0,  velocidad = 1.4, dano = 1.3,
-      angulo = -15, distancia = 1800, luz = { R = 1.0, G = 0.05, B = 0.05, A = 1.0 },
-      brillo = 2.5, aura = 1.5,
-      sombrero = { modelo = "/Game/Meshes/Gameplay/SM_Hat_Bull", escala = 1.2 },
-      efecto = "/Game/FX/NS_Skeletal_Fire",
-      montura = {
-          modelo = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/SKM_Cryptic_Buffalo",
-          animaciones = {
-              quieto = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Idle",
-              andar = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Walk",
-              correr = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Run",
-              gesto = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/A_Cryptic_Buffalo_Rear_Anim",
-          },
-          mezcla = "/Game/Enemies/Assets/Cryptic/CrypticBuffalo/BS_Cryptic_Buffalo",
-          luz = 1.5,
-      } },
-    { nombre = "Hambre", vida = 3.5, tamano = 0.85, velocidad = 1.2, dano = 0.9,
-      angulo = 15, distancia = 1800, luz = { R = 1.0, G = 0.6, B = 0.0, A = 1.0 },
-      sombrero = { modelo = "/Game/Progress/Hats/Farmer/SM_Hat_Farmer", escala = 1.2 },
-      efecto = "/Game/FX/VFX_Enviro/NS_Flies" },
-    { nombre = "Muerte", vida = 7.0, tamano = 1.4,  velocidad = 1.0, dano = 1.2,
-      angulo = 45, distancia = 1800, luz = { R = 0.5, G = 0.0, B = 1.0, A = 1.0 },
-      sombrero = { modelo = { "/Game/Progress/Hats/Graveskeeper/SM_Hat_Graveskeeper",
-                              "/Game/Meshes/Gameplay/SM_Hat_Aristo" } },
-      efecto = "/Game/FX/NS_Skeletal_Voodoo",
-      montura = {
-          modelo = "/Game/Characters/Characters/Goat/SKM_GoatRobot",
-          animaciones = {
-              quieto = "/Game/Characters/Characters/Goat/A_GoatRobot_Idle",
-              andar = "/Game/Characters/Characters/Goat/A_GoatRobot_Walk",
-              correr = "/Game/Characters/Characters/Goat/A_GoatRobot_Run",
-          },
-          mezcla = "/Game/Characters/Characters/Goat/BS_GoatRobot",
-          cuerpo = "/Game/Enemies/Assets/Cryptic/CrypticGrunt/M_Cryptic_Grunt_Dark",
-          ojos = "/Game/Materials/MI_Emit_Cryptic",
-          luz = 1.5,
-      },
-      invencible = true },
-}
-local LUZ_VULNERABLE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
+-- El juego ya sube la vida segun la dificultad y cuantos seais; esto se suma por numero de jugadores
+local EXTRA_JUGADORES = { 1.0, 1.0, 1.0, 1.0 }
 
 local FURIA_DANO = 1.15         -- por cada jinete caido
 local FURIA_VELOCIDAD = 1.10
 local ALTURA = 250
-local SOLO_EN_SOLITARIO = true
 local INTERVALO_MS = 250
 local ESPERA_MAXIMA = 80        -- comprobaciones hasta dar la IA por no iniciada (20 s)
 
@@ -134,14 +78,6 @@ local function nombre_mundo()
     return intenta(function() return mundo:GetFullName() end)
 end
 
-local function contar_jugadores()
-    local total = 0
-    for _, jugador in pairs(FindAllOf("BP_Player_C") or {}) do
-        if valido(jugador) then total = total + 1 end
-    end
-    return total
-end
-
 local function numero(actor, propiedad)
     local valor = intenta(function() return actor[propiedad] end)
     if type(valor) == "number" then return valor end
@@ -170,11 +106,7 @@ local function multiplica(jinete, propiedad, factor)
     end
 end
 
-local function pon_luz(jinete, color)
-    local luz = intenta(function() return jinete.actor.PointLight end)
-    local hecho = valido(luz) and intenta(function() luz:SetLightColor(color, true) return true end)
-    if not hecho then log("AVISO: no puedo cambiar la luz de " .. jinete.datos.nombre) end
-end
+local pon_luz = aspecto.luz
 
 local function resumen(jinete)
     local a = jinete.actor
@@ -191,8 +123,10 @@ end
 -- Se llama cuando el juego ya ha iniciado la IA y ha fijado sus propios valores
 local function preparar(jinete)
     local d = jinete.datos
-    multiplica(jinete, "health", d.vida * DIFICULTAD)
-    multiplica(jinete, "defaultHealRuntime", d.vida * DIFICULTAD)
+    local vida = d.vida * DIFICULTAD * (EXTRA_JUGADORES[math.min(#red.personajes(), 4)] or 1.0)
+    multiplica(jinete, "health", vida)
+    multiplica(jinete, "defaultHealRuntime", vida)
+    red.enviar(jinete.actor, "health")
     multiplica(jinete, "runSpeed", d.velocidad)
     multiplica(jinete, "walkSpeed", d.velocidad)
     multiplica(jinete, "damageBoost", d.dano)
@@ -302,16 +236,28 @@ local function revisar()
             if solo_invencibles and not jinete.liberado then
                 jinete.liberado = true
                 ajusta(jinete, "isInvincible", false)
-                pon_luz(jinete, LUZ_VULNERABLE)
-                aspecto.cambiar_color(jinete, LUZ_VULNERABLE)
+                red.enviar(jinete.actor, "isInvincible")
+                pon_luz(jinete, aspecto.LUZ_VULNERABLE)
+                aspecto.cambiar_color(jinete, aspecto.LUZ_VULNERABLE)
                 log(jinete.datos.nombre .. " ya puede recibir dano. " .. resumen(jinete))
             elseif not solo_invencibles
                 and intenta(function() return jinete.actor.isInvincible end) ~= true then
                 ajusta(jinete, "isInvincible", true)
+                red.enviar(jinete.actor, "isInvincible")
             end
         end
     end
     poderes.paso()
+
+    -- Los demas PC leen aqui quien es cada uno y que esta haciendo
+    for _, jinete in ipairs(quedan) do
+        if jinete.listo and not jinete.caido then
+            local poder, senales = poderes.que_hace(jinete)
+            if jinete.liberado then senales = senales + red.VULNERABLE end
+            if jinete.furioso then senales = senales + red.FURIOSO end
+            red.firmar(jinete, poder, senales)
+        end
+    end
     return false
 end
 
@@ -369,6 +315,8 @@ local function retirar_actores(jinetes)
         if jinete.oficial and valido(jinete.actor) then
             -- Es el jefe de la mision: se queda, pero ya se le puede matar
             intenta(function() jinete.actor.isInvincible = false end)
+            red.enviar(jinete.actor, "isInvincible")
+            red.borrar_firma(jinete)
         elseif jinete.actor and valido(jinete.actor) then
             intenta(function() jinete.actor:K2_DestroyActor() end)
             total = total + 1
@@ -384,17 +332,18 @@ local function empezar()
         return
     end
 
-    local jugador = UEHelpers.GetPlayer()
-    if not valido(jugador) or jugador:GetClass():GetFName():ToString() ~= "BP_Player_C" then
+    local jugador = red.jugador()
+    if not jugador then
         log("No encuentro a tu personaje. Entra en una mision y vuelve a probar.")
         return
     end
     if not jugador:HasAuthority() then
         log("No eres el anfitrion de la partida; no hago nada.")
+        efectos.aviso("Solo el anfitrion puede llamar a los jinetes")
         return
     end
-    if SOLO_EN_SOLITARIO and contar_jugadores() > 1 then
-        log("Hay mas jugadores en la partida; esta version es solo para jugar en solitario.")
+    if not red.permitido() then
+        log("Hay mas jugadores y el cooperativo esta desactivado en red.lua.")
         return
     end
 
@@ -409,19 +358,20 @@ local function empezar()
     local yaw = jugador:K2_GetActorRotation().Yaw
 
     local jinetes = {}
-    for _, datos in ipairs(JINETES) do
+    for id, datos in ipairs(JINETES) do
         local jinete = crear(clase, mundo, pos, yaw, datos)
         if not jinete then
             log("No ha cabido " .. datos.nombre .. "; retiro a los demas. Prueba en un sitio mas despejado.")
             retirar_actores(jinetes)
             return
         end
+        jinete.id = id
         table.insert(jinetes, jinete)
     end
 
     combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0 }
     ultima_victoria = false
-    log("Han aparecido los cuatro jinetes")
+    log("Han aparecido los cuatro jinetes; jugadores: " .. #red.personajes())
     poderes.empezar(jinetes, multiplica)
     vigilar(combate)
 end
@@ -438,17 +388,17 @@ local function empezar_mision(jefe)
     local yaw = intenta(function() return jefe:K2_GetActorRotation().Yaw end) or 0
 
     local jinetes, puesto = {}, 0
-    for _, datos in ipairs(JINETES) do
+    for id, datos in ipairs(JINETES) do
         if datos.invencible then
             local t = datos.tamano
             intenta(function() jefe:SetActorScale3D({ X = t, Y = t, Z = t }) end)
-            table.insert(jinetes, { datos = datos, actor = jefe, oficial = true })
+            table.insert(jinetes, { id = id, datos = datos, actor = jefe, oficial = true })
         else
             puesto = puesto + 1
             local sitio = setmetatable({ angulo = ALREDEDOR[puesto] or 0, distancia = 900 }, { __index = datos })
             local jinete = crear(clase, mundo, pos, yaw, sitio)
             if jinete then
-                jinete.datos = datos
+                jinete.id, jinete.datos = id, datos
                 table.insert(jinetes, jinete)
             else
                 log("AVISO: no ha cabido " .. datos.nombre .. "; el combate sigue sin el")
@@ -458,7 +408,7 @@ local function empezar_mision(jefe)
 
     combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0, oficial = true }
     ultima_victoria = false
-    log("Los jinetes son el jefe de la mision (" .. #jinetes .. " en total)")
+    log("Los jinetes son el jefe de la mision (" .. #jinetes .. " en total); jugadores: " .. #red.personajes())
     poderes.empezar(jinetes, multiplica)
     vigilar(combate)
     return true
@@ -503,7 +453,6 @@ end)
 
 mision.iniciar({
     empezar_mision = empezar_mision,
-    contar_jugadores = contar_jugadores,
     en_marcha = function() return combate ~= nil end,
     victoria = function() return ultima_victoria end,
 })

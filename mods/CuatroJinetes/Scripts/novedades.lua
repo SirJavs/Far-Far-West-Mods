@@ -1,7 +1,7 @@
 -- Avisa dentro del juego la primera vez que se entra con una version nueva del mod.
 -- La descarga la hace el acceso directo del instalador, antes de abrir el juego.
 
-local UEHelpers = require("UEHelpers")
+local red = require("red")
 
 local novedades = {}
 local ESPERA = 6                -- segundos con el personaje en pie antes de avisar
@@ -36,7 +36,7 @@ end
 -- Se llama una vez por segundo
 function novedades.paso()
     if terminado then return end
-    local j = intenta(UEHelpers.GetPlayer)
+    local j = red.jugador()
     local estado = valido(j) and intenta(function() return j.PlayerState end)
     if not valido(estado) then desde = nil return end
     desde = desde or os.clock()

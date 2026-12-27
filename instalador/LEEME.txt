@@ -1,7 +1,7 @@
 ﻿LOS CUATRO JINETES - mod para Far Far West
 
 Peste, Guerra, Hambre y Muerte: cuatro versiones del Horseman que luchan a la vez.
-De momento solo funciona jugando en solitario.
+De 1 a 4 jugadores. En cooperativo, todos necesitan el mod y la misma versión.
 Guía completa: https://github.com/SirJavs/Far-Far-West-Mods
 
 INSTALAR
@@ -25,7 +25,7 @@ JUGAR
   la descarga y te avisa de lo que ha cambiado. Desde Steam el mod también funciona,
   pero no se actualiza.
 
-  F5  llama a los jinetes dentro de una misión
+  F5  llama a los jinetes dentro de una misión (solo el anfitrión)
   F6  los retira
   En el mapa de misiones, uno de los contratos lleva su cartel: ahí son el jefe final.
 

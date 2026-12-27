@@ -7,6 +7,7 @@
 
 local UEHelpers = require("UEHelpers")
 local cargar = require("cargar")
+local red = require("red")
 
 local cartel = {}
 
@@ -130,7 +131,7 @@ local function vestir_ficha()
     if valido(chico) then intenta(function() ficha.mapIcon = chico end) end
     intenta(function() ficha.objectiveColor = COLOR end)
     intenta(function() ficha.name = FText(NOMBRE) end)
-    e.vestida = true
+    e.vestida, e.arena = true, nivel
     log(string.format("Ficha lista: nombre=%s, arena=%s, dibujo=%s, icono=%s",
         texto_de(intenta(function() return ficha.name end)) or "?", arena(ficha) or "?",
         nombre(grande) or "?", nombre(chico) or "?"))
@@ -147,13 +148,6 @@ local function gestor()
     return nil
 end
 
-local function solo()
-    local gs = estado_partida()
-    local lista = gs and intenta(function() return gs.PlayerArray end)
-    local n = lista and intenta(function() return #lista end)
-    return type(n) ~= "number" or n <= 1
-end
-
 local function poner_jefe(contrato, clase)
     intenta(function() contrato[JEFE] = clase end)
     return nombre(intenta(function() return contrato[JEFE] end)) == nombre(clase)
@@ -163,8 +157,29 @@ local function refrescar(g)
     intenta(function() g:F_RefreshWithDelay() end)
 end
 
+-- Entre mapas, el juego de un invitado descarta la ficha y la volveria a cargar sin rellenar,
+-- justo cuando la necesita para la arena. Se guarda en un hueco del motor que nadie usa.
+local function conservar(clase)
+    local motor = FindFirstOf("GameEngine")
+    if not valido(motor) then log("AVISO: no puedo conservar la ficha entre mapas") return end
+    if valido(intenta(function() return motor.GameSingleton end)) then
+        log("AVISO: el hueco para conservar la ficha ya esta ocupado")
+        return
+    end
+    intenta(function() motor.GameSingleton = clase end)
+    log("Ficha conservada entre mapas: " .. tostring(valido(intenta(function() return motor.GameSingleton end))))
+end
+
 local function colgar(g)
-    if intenta(function() return g:HasAuthority() end) ~= true then return end
+    if intenta(function() return g:HasAuthority() end) ~= true then
+        -- Invitado: el contrato llega del anfitrion, pero la ficha la rellena cada PC
+        local clase = not e.vestida and vestir_ficha()
+        if clase then
+            conservar(clase)
+            refrescar(g)
+        end
+        return
+    end
     local lista = intenta(function() return g.suggestedContracts end)
     local n = lista and intenta(function() return #lista end)
     if type(n) ~= "number" or n < 1 then return end
@@ -180,11 +195,12 @@ local function colgar(g)
     end
     firma = table.concat(firma, ",")
 
-    if not solo() then
-        -- Con mas jugadores vuelve el jefe original del contrato
+    if not red.permitido() then
+        -- Con el cooperativo desactivado vuelve el jefe original del contrato
         if nuestro and e.elegido == nuestro.i and valido(e.original) then
             if poner_jefe(nuestro.dato, e.original) then
                 log("Hay mas jugadores: retiro el cartel")
+                red.enviar(g, "suggestedContracts")
                 refrescar(g)
             end
         end
@@ -213,12 +229,14 @@ local function colgar(g)
         return
     end
     e.original = original
+    red.enviar(g, "suggestedContracts")
     log("Cartel colgado en el lugar de " .. (n_original or "?"))
     -- Si ese contrato ya estaba elegido, la copia elegida tambien cambia
     local elegido = intenta(function() return g.selectedContractMission end)
     if elegido and intenta(function() return elegido[NUMERO] end) == c.num
         and nombre(intenta(function() return elegido[JEFE] end)) == n_original then
         poner_jefe(elegido, clase)
+        red.enviar(g, "selectedContractMission")
     end
     refrescar(g)
 end
@@ -261,7 +279,7 @@ function cartel.paso()
     -- La ficha debe seguir vestida antes de que la mision cargue la arena
     if e.vestida then
         local ficha = defecto(FICHA)
-        if ficha and arena(ficha) ~= arena(defecto(MODELO)) and defecto(MODELO) then vestir_ficha() end
+        if ficha and arena(ficha) ~= e.arena then vestir_ficha() end
     end
     local g = gestor()
     if g then colgar(g) end
