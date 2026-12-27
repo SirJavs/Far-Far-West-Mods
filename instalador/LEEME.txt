@@ -1,24 +1,40 @@
 ﻿LOS CUATRO JINETES - mod para Far Far West
 
+Peste, Guerra, Hambre y Muerte: cuatro versiones del Horseman que luchan a la vez.
+De momento solo funciona jugando en solitario.
+Guía completa: https://github.com/SirJavs/Far-Far-West-Mods
+
 INSTALAR
-  1. Descomprime este zip en una carpeta. No lo ejecutes desde dentro del zip.
+  1. Descomprime el zip en una carpeta. No lo ejecutes desde dentro del zip.
   2. Cierra Far Far West.
   3. Haz doble clic en Instalar.bat. Si Windows avisa de que no reconoce el archivo,
      pulsa "Más información" y "Ejecutar de todas formas".
-  4. El instalador coloca UE4SS, que ya viene en esta carpeta. Después abre una página de
-     Nexus Mods para que descargues el "UE4SS Fishmas Hotfix": su autor no permite
-     repartirlo desde otro sitio. Hace falta una cuenta gratuita. Déjalo en Descargas
-     sin descomprimir, vuelve a la ventana y pulsa Intro.
+  4. Cuando ponga LISTO, abre el juego con "Far Far West con jinetes", en el escritorio.
+
+UE4SS Y EL HOTFIX
+  El mod necesita dos paquetes de otros autores. Mira si están en esta carpeta:
+    - UE4SS-FarFarWest.zip   permite que el juego cargue mods
+    - UE4SS-Hotfix.zip       hace que UE4SS arranque con la versión actual del juego
+  Si están, no hagas nada: el instalador los coloca solo. No los descomprimas.
+  Si falta alguno, el instalador abre su página de Nexus Mods. Descárgalo con
+  "Manual download" (cuenta gratuita), déjalo en Descargas sin descomprimir,
+  vuelve a la ventana y pulsa Intro.
 
 JUGAR
-  Abre el juego con "Far Far West con jinetes", en el escritorio. Busca una versión nueva
-  del mod, la descarga, te avisa de lo que ha cambiado y abre el juego.
-  Si lo abres desde Steam, el mod funciona igual, pero no se actualiza.
+  Abre siempre el juego con "Far Far West con jinetes": busca una versión nueva del mod,
+  la descarga y te avisa de lo que ha cambiado. Desde Steam el mod también funciona,
+  pero no se actualiza.
 
   F5  llama a los jinetes dentro de una misión
   F6  los retira
-  En el mapa de misiones, uno de los contratos lleva su cartel.
-  De momento solo funciona jugando en solitario.
+  En el mapa de misiones, uno de los contratos lleva su cartel: ahí son el jefe final.
+
+  PESTE   verde    charcos de ácido y cuervos            no te pares
+  GUERRA  rojo     embestida que deja fuego              apártate a un lado
+  HAMBRE  ámbar    te ralentiza y te roba vida de cerca  aléjate
+  MUERTE  morado   espectros y, al final, la Siega       sal de los círculos y salta la onda
+
+  Muerte es invencible hasta que caen los otros tres.
 
 QUITAR
   Haz doble clic en Quitar.bat.
@@ -29,8 +45,9 @@ QUÉ TOCA EN TU PC
   - Un acceso directo en el escritorio.
 
 CRÉDITOS
-  - UE4SS, del equipo de UE4SS-RE. Licencia MIT, incluida dentro de UE4SS-FarFarWest.zip.
-  - UE4SS for FarFarWest, de anro (AnroG772): nexusmods.com/farfarwest/mods/2. Se incluye
-    el archivo original sin cambios. El instalador solo ajusta después dos opciones de su
-    configuración, como pide el Hotfix.
-  - UE4SS Fishmas Hotfix, de BattleBradley: nexusmods.com/farfarwest/mods/133. No se incluye.
+  - Los Cuatro Jinetes: SirJavs, con ayuda de Claude para el código.
+  - UE4SS: equipo de UE4SS-RE, licencia MIT. github.com/UE4SS-RE/RE-UE4SS
+  - UE4SS for FarFarWest: anro (AnroG772). nexusmods.com/farfarwest/mods/2
+  - UE4SS Fishmas Hotfix: BattleBradley. nexusmods.com/farfarwest/mods/133
+    Su autor no permite subirlo a otros sitios: si tu zip lo trae, no lo publiques.
+  - Far Far West: Evil Raptor y Fireshine Games. Mod no oficial.
