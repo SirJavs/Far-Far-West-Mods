@@ -64,6 +64,7 @@ En solitario, uno de los contratos del mapa de misiones lleva el cartel de SE BU
 
 - Los cambios en `main` no llegan a nadie hasta que se publican: `python3 herramientas/publicar.py 1.2.0 "Novedad"` y `git push`.
 - El instalador necesita que el repositorio sea público.
+- El zip que se reparte lleva además `UE4SS-FarFarWest.zip`, el paquete original de [anro](https://www.nexusmods.com/farfarwest/mods/2), que permite redistribuirlo citándolo. El Hotfix de BattleBradley no se incluye: hay que descargarlo de Nexus.
 - Quien pueda escribir en este repositorio puede cambiar lo que se ejecuta en los PC que usan el instalador.
 
 ## Requisitos

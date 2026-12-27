@@ -5,11 +5,10 @@ INSTALAR
   2. Cierra Far Far West.
   3. Haz doble clic en Instalar.bat. Si Windows avisa de que no reconoce el archivo,
      pulsa "Más información" y "Ejecutar de todas formas".
-  4. El instalador abrirá dos páginas de Nexus Mods. Son de otros autores y hay que
-     descargarlas a mano, con una cuenta gratuita:
-       - UE4SS for FarFarWest
-       - UE4SS Fishmas Hotfix
-     Déjalas en Descargas sin descomprimir. El instalador las encuentra y las coloca.
+  4. El instalador coloca UE4SS, que ya viene en esta carpeta. Después abre una página de
+     Nexus Mods para que descargues el "UE4SS Fishmas Hotfix": su autor no permite
+     repartirlo desde otro sitio. Hace falta una cuenta gratuita. Déjalo en Descargas
+     sin descomprimir, vuelve a la ventana y pulsa Intro.
 
 JUGAR
   Abre el juego con "Far Far West con jinetes", en el escritorio. Busca una versión nueva
@@ -28,3 +27,10 @@ QUÉ TOCA EN TU PC
   - La carpeta Binaries\Win64 del juego (UE4SS y el mod).
   - %LOCALAPPDATA%\CuatroJinetes (el actualizador, su registro y una copia de tus partidas).
   - Un acceso directo en el escritorio.
+
+CRÉDITOS
+  - UE4SS, del equipo de UE4SS-RE. Licencia MIT, incluida dentro de UE4SS-FarFarWest.zip.
+  - UE4SS for FarFarWest, de anro (AnroG772): nexusmods.com/farfarwest/mods/2. Se incluye
+    el archivo original sin cambios. El instalador solo ajusta después dos opciones de su
+    configuración, como pide el Hotfix.
+  - UE4SS Fishmas Hotfix, de BattleBradley: nexusmods.com/farfarwest/mods/133. No se incluye.
