@@ -58,6 +58,14 @@ En solitario, uno de los contratos del mapa de misiones lleva el cartel de SE BU
 - `F4` lleva a la arena y activa al jefe sin hacer el objetivo principal. Es solo para probar: la misión puede no cerrarse bien.
 - `F6` en este combate retira a los otros tres y permite matar a Muerte.
 
+## Instalador y actualizaciones
+
+`instalador/` contiene lo necesario para otra persona: `Instalar.bat` busca el juego, copia las partidas, coloca los dos paquetes de UE4SS descargados de Nexus, instala el mod y crea un acceso directo. Ese acceso directo comprueba `publicado.json` antes de abrir el juego y, si hay una versión nueva, la descarga, verifica la huella SHA-256 de cada archivo y avisa de las novedades.
+
+- Los cambios en `main` no llegan a nadie hasta que se publican: `python3 herramientas/publicar.py 1.2.0 "Novedad"` y `git push`.
+- El instalador necesita que el repositorio sea público.
+- Quien pueda escribir en este repositorio puede cambiar lo que se ejecuta en los PC que usan el instalador.
+
 ## Requisitos
 
 Estos paquetes son de otros autores y no se incluyen aquí. Instálalos en este orden:
@@ -91,6 +99,7 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 - [ ] Jefe final de misión (hecho, falta probarlo)
 - [ ] Cartel en el mapa de misiones (hecho, falta probarlo)
 - [ ] Poderes de cada jinete (hechos, falta probarlos)
+- [ ] Cooperativo (de momento solo funciona en solitario)
 - [ ] Añadir la recompensa
 
 ## Aviso

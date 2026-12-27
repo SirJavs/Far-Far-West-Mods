@@ -8,6 +8,7 @@
 local UEHelpers = require("UEHelpers")
 local cargar = require("cargar")
 local cartel = require("cartel")
+local novedades = require("novedades")
 
 local mision = {}
 
@@ -317,6 +318,7 @@ local function paso()
     local mundo = nombre_mundo()
     if not mundo then return end
     intenta(cartel.paso)
+    intenta(novedades.paso)
     if mundo ~= e.mundo then e = { mundo = mundo, fase = "nuevo" } end
     -- Mision repetida en el mismo mapa: la arena anterior ya no existe y hay otra nueva
     if e.generador and not valido(e.generador) and not combate.en_marcha() and buscar_generador() then

@@ -1,0 +1,30 @@
+﻿LOS CUATRO JINETES - mod para Far Far West
+
+INSTALAR
+  1. Descomprime este zip en una carpeta. No lo ejecutes desde dentro del zip.
+  2. Cierra Far Far West.
+  3. Haz doble clic en Instalar.bat. Si Windows avisa de que no reconoce el archivo,
+     pulsa "Más información" y "Ejecutar de todas formas".
+  4. El instalador abrirá dos páginas de Nexus Mods. Son de otros autores y hay que
+     descargarlas a mano, con una cuenta gratuita:
+       - UE4SS for FarFarWest
+       - UE4SS Fishmas Hotfix
+     Déjalas en Descargas sin descomprimir. El instalador las encuentra y las coloca.
+
+JUGAR
+  Abre el juego con "Far Far West con jinetes", en el escritorio. Busca una versión nueva
+  del mod, la descarga, te avisa de lo que ha cambiado y abre el juego.
+  Si lo abres desde Steam, el mod funciona igual, pero no se actualiza.
+
+  F5  llama a los jinetes dentro de una misión
+  F6  los retira
+  En el mapa de misiones, uno de los contratos lleva su cartel.
+  De momento solo funciona jugando en solitario.
+
+QUITAR
+  Haz doble clic en Quitar.bat.
+
+QUÉ TOCA EN TU PC
+  - La carpeta Binaries\Win64 del juego (UE4SS y el mod).
+  - %LOCALAPPDATA%\CuatroJinetes (el actualizador, su registro y una copia de tus partidas).
+  - Un acceso directo en el escritorio.
