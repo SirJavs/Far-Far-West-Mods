@@ -1,0 +1,67 @@
+{
+  "version": "0.9.0",
+  "commit": "37a50b6292f38d9cfce661450bddd793959cca87",
+  "novedades": [
+    "Primera versión para compartir",
+    "Cartel de los jinetes en el mapa de misiones",
+    "Un poder para cada jinete"
+  ],
+  "archivos": [
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/aspecto.lua",
+      "sha256": "7e83a298bbe98c7da7f24605462215b2d0de140e9a33022341b3897b73d3f3e5"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/cargar.lua",
+      "sha256": "45e0c2f54553e6a5aa12d2c34e888ba890657afe09423ea43dc73fe464210277"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/cartel.lua",
+      "sha256": "d991858047ec29af4b8c8923bf12688edd1f150b9a7eca389a743061a4bbd221"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/main.lua",
+      "sha256": "a05a3b1068a0a63d68864ff7b10cc477d9eb5219bfee46d76dfa1f5526eb96cd"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/mision.lua",
+      "sha256": "c44e1f1d214b0df173ca35f3701a997b50dcd4f40f6be7c87a1a284d854611cc"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/montura.lua",
+      "sha256": "fa1c036c3daf9514b3559522a919a516091ef8d087421d246d52874580676402"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/novedades.lua",
+      "sha256": "c0febd3b18ade3b3aa670e4c0a8d461669672679c1e0f264d6296bb62020a14f"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/poderes.lua",
+      "sha256": "efae2962a2883a780b255dad4e822436343e770daba9da46e6ad0349ea2f7745"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/enabled.txt",
+      "sha256": "45e76ab22d609ea50d83852c3306425551fccae172e66342ae5f4b2015c3aa08"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/imagenes/cartel.png",
+      "sha256": "73526f95e2d307c164d35bf5f6a849f4aa1eedbb468034b092f6e592767ad14d"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/imagenes/mapa.png",
+      "sha256": "7a2bbb0b97f6322be0d220230c9b60214064b7598418304b9ca192b9e86a022a"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/imagenes/marcador.png",
+      "sha256": "62263372765bcd77e5ab117d2482b9c98f2eb75f4d9d1e485619421cf260a60a"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/version.txt",
+      "sha256": "9d8c94f1ad3ea96b1e2ac4914fda4cb93c76b4a3e0d8cc6dd8976d6c0b227d15"
+    },
+    {
+      "ruta": "instalador/jinetes.ps1",
+      "sha256": "9ec0beac2f816f1d9dd110f428f4b5d29e2f73e0ad440795389fb10902ae636a"
+    }
+  ]
+}
