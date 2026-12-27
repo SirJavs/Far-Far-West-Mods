@@ -235,11 +235,14 @@ end
 
 -- Pone el icono de los jinetes en el marcador del jefe. Devuelve true cuando esta puesto.
 function cartel.marcar()
+    local marcadores = FindAllOf("BP_ObjectivePing_Boss_C")
+    if not marcadores then return false end
+    -- Aqui va el emblema sin marco: el cartel es solo para el mapa de misiones
     local ficha = defecto(FICHA)
-    local icono = ficha and intenta(function() return ficha.mapIcon end)
+    local icono = dibujo("marcador.png") or (ficha and intenta(function() return ficha.mapIcon end))
     if not valido(icono) then return true end
     local hecho = false
-    for _, p in pairs(FindAllOf("BP_ObjectivePing_Boss_C") or {}) do
+    for _, p in pairs(marcadores) do
         if valido(p) then
             intenta(function() p.icon = icono end)
             local pieza = intenta(function() return p.Widget end)

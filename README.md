@@ -51,7 +51,7 @@ Los poderes están en `Scripts/poderes.lua`. Solo un jinete usa el suyo a la vez
 
 En solitario, uno de los contratos del mapa de misiones lleva el cartel de SE BUSCA de Los Cuatro Jinetes (`Scripts/cartel.lua`). En esa misión salen ellos como jefe final (`Scripts/mision.lua`); las demás conservan el suyo. Se completa el objetivo principal, se activa el altar y salen ellos en lugar del jefe original. Muerte es el jefe oficial: cuando muere, la misión sigue como siempre.
 
-- El cartel y el icono del mapa son dibujos propios y están en `imagenes/`. Van en blanco porque el juego les da color; se pueden cambiar si se respeta el tamaño (400×120 y 128×128).
+- Los dibujos son propios y están en `imagenes/`: el cartel, el icono del mapa y el marcador del jefe dentro de la misión. Van en blanco porque el juego les da color; se pueden cambiar si se respeta el tamaño (400×120 el cartel, 128×128 los otros dos).
 - `PROBABILIDAD`, en `cartel.lua`, decide cada cuánto aparece el cartel al generarse contratos (`1.0` = siempre).
 - `SOLO_CON_CARTEL = false`, en `mision.lua`, hace que salgan en todas las misiones.
 - Si hay más jugadores, se queda el jefe original.
