@@ -34,9 +34,11 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 
 ### Jefe final de misión
 
-En solitario, los jinetes sustituyen al jefe final de la misión (`Scripts/mision.lua`). Se completa el objetivo principal, se activa el altar y salen ellos en lugar del jefe original. Muerte es el jefe oficial: cuando muere, la misión sigue como siempre.
+En solitario, uno de los contratos del mapa de misiones lleva el cartel de SE BUSCA de Los Cuatro Jinetes (`Scripts/cartel.lua`). En esa misión salen ellos como jefe final (`Scripts/mision.lua`); las demás conservan el suyo. Se completa el objetivo principal, se activa el altar y salen ellos en lugar del jefe original. Muerte es el jefe oficial: cuando muere, la misión sigue como siempre.
 
-- `PROBABILIDAD` decide en cuántas misiones salen (`1.0` = todas).
+- El cartel y el icono del mapa son dibujos propios y están en `imagenes/`. Van en blanco porque el juego les da color; se pueden cambiar si se respeta el tamaño (400×120 y 128×128).
+- `PROBABILIDAD`, en `cartel.lua`, decide cada cuánto aparece el cartel al generarse contratos (`1.0` = siempre).
+- `SOLO_CON_CARTEL = false`, en `mision.lua`, hace que salgan en todas las misiones.
 - Si hay más jugadores, se queda el jefe original.
 - `F4` lleva a la arena y activa al jefe sin hacer el objetivo principal. Es solo para probar: la misión puede no cerrarse bien.
 - `F6` en este combate retira a los otros tres y permite matar a Muerte.
@@ -72,6 +74,7 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 - [x] Dar a cada jinete su color, sombrero y efecto
 - [ ] Cambiar las monturas (búfalo de Guerra listo; cuervo de Peste y macho cabrío de Muerte, pendientes de confirmar)
 - [ ] Jefe final de misión (hecho, falta probarlo)
+- [ ] Cartel en el mapa de misiones (hecho, falta probarlo)
 - [ ] Añadir los poderes de cada jinete
 - [ ] Añadir la recompensa
 

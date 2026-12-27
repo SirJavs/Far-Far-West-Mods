@@ -1,4 +1,4 @@
--- Los Cuatro Jinetes como jefe final de una mision.
+-- Los Cuatro Jinetes como jefe final de una mision: la que lleva su cartel (ver cartel.lua).
 --
 -- Cada mision tiene una arena con un BP_BossSpawner que guarda que enemigo es el jefe.
 -- Este modulo lo cambia por el Horseman. Cuando el juego lo saca, ese Horseman pasa a ser
@@ -7,6 +7,7 @@
 
 local UEHelpers = require("UEHelpers")
 local cargar = require("cargar")
+local cartel = require("cartel")
 
 local mision = {}
 
@@ -14,7 +15,7 @@ local mision = {}
 -- Ajustes
 ---------------------------------------------------------------------------
 local ACTIVADO = true
-local PROBABILIDAD = 1.0        -- 1.0 = todas las misiones; 0.25 = una de cada cuatro
+local SOLO_CON_CARTEL = true    -- false = sustituyen al jefe de todas las misiones en solitario
 local INTERVALO_MS = 1000
 local CERCA = 6000              -- distancia maxima entre la arena y el jefe recien salido
 local ESPERA_FINAL = 15         -- segundos que se dan al juego para cerrar la mision
@@ -179,7 +180,13 @@ local function preparar()
     local g = buscar_generador()
     if not g then return end
 
-    e.generador, e.datos = g, estudiar(g)
+    e.generador = g
+    if SOLO_CON_CARTEL and not cartel.es_su_mision() then
+        e.fase = "fuera"
+        log("Esta mision tiene otro jefe; no la toco")
+        return
+    end
+    e.datos = estudiar(g)
     if combate.contar_jugadores() > 1 then
         e.fase = "fuera"
         log("Partida con mas jugadores; se queda el jefe original")
@@ -190,12 +197,6 @@ local function preparar()
         log("El jefe de esta mision ya ha salido; no lo cambio")
         return
     end
-    if math.random() > PROBABILIDAD then
-        e.fase = "fuera"
-        log("Esta vez no toca: se queda el jefe original")
-        return
-    end
-
     local n, original, n_original = dato_jefe()
     if not n then
         e.fase = "fuera"
@@ -261,6 +262,7 @@ local function esperar()
         log("La arena del jefe ya no existe")
         return
     end
+    if not e.marcado then e.marcado = cartel.marcar() end
     if combate.en_marcha() then return end      -- combate de prueba con F5
     if logico("bossSpawned") ~= true and combate.contar_jugadores() > 1 then
         restaurar("Ha entrado otro jugador")
@@ -314,6 +316,7 @@ end
 local function paso()
     local mundo = nombre_mundo()
     if not mundo then return end
+    intenta(cartel.paso)
     if mundo ~= e.mundo then e = { mundo = mundo, fase = "nuevo" } end
     -- Mision repetida en el mismo mapa: la arena anterior ya no existe y hay otra nueva
     if e.generador and not valido(e.generador) and not combate.en_marcha() and buscar_generador() then
