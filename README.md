@@ -10,7 +10,7 @@ El objetivo es **Los Cuatro Jinetes**: un combate contra cuatro versiones del Ho
 |---|---|---|---|
 | `JinetesEscaner` | Guarda en `jinetes_escaneo.txt` los personajes presentes en la partida, con sus propiedades y funciones. Solo lee datos. | `F7` escanear | Funciona en 0.4.0.2 |
 | `JinetesPrueba` | Hace aparecer un Horseman delante del jugador, con un máximo de 4 a la vez. Solo en solitario. | `F8` aparecer, `F6` retirar | Funciona en 0.4.0.2 |
-| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar | Combate, aspecto y búfalo probados en 0.4.0.2; cuervo y macho cabrío, pendientes |
+| `CuatroJinetes` | Combate contra los cuatro jinetes a la vez. Solo en solitario. | `F5` empezar, `F6` cancelar, `F4` probar el jefe de la misión | Combate y aspecto probados en 0.4.0.2; jefe de misión y macho cabrío, pendientes |
 
 `JinetesEscaner` no muestra nada en pantalla: el archivo se crea en `Binaries/Win64`.
 
@@ -31,6 +31,15 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 - Peste monta un cuervo gigante, Guerra un búfalo esquelético y Muerte un macho cabrío negro (`Scripts/montura.lua`). El caballo original se oculta, pero la zona donde reciben daño sigue siendo la suya. El ritmo, la inclinación y el rebote se ajustan al principio de ese archivo.
 - `brillo` y `aura`, en la ficha de cada jinete, cambian la fuerza del color y el tamaño del halo. Guerra lleva más porque el rojo se ve más apagado.
 - `DIFICULTAD`, en `Scripts/main.lua`, multiplica la vida de los cuatro.
+
+### Jefe final de misión
+
+En solitario, los jinetes sustituyen al jefe final de la misión (`Scripts/mision.lua`). Se completa el objetivo principal, se activa el altar y salen ellos en lugar del jefe original. Muerte es el jefe oficial: cuando muere, la misión sigue como siempre.
+
+- `PROBABILIDAD` decide en cuántas misiones salen (`1.0` = todas).
+- Si hay más jugadores, se queda el jefe original.
+- `F4` lleva a la arena y activa al jefe sin hacer el objetivo principal. Es solo para probar: la misión puede no cerrarse bien.
+- `F6` en este combate retira a los otros tres y permite matar a Muerte.
 
 ## Requisitos
 
@@ -62,6 +71,7 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 - [x] Sacar los cuatro con vida, tamaño y velocidad distintos
 - [x] Dar a cada jinete su color, sombrero y efecto
 - [ ] Cambiar las monturas (búfalo de Guerra listo; cuervo de Peste y macho cabrío de Muerte, pendientes de confirmar)
+- [ ] Jefe final de misión (hecho, falta probarlo)
 - [ ] Añadir los poderes de cada jinete
 - [ ] Añadir la recompensa
 

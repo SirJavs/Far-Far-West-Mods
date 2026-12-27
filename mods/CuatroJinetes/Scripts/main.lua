@@ -1,7 +1,10 @@
 -- CuatroJinetes: combate contra Peste, Guerra, Hambre y Muerte para Far Far West.
 --
 --   F5  empieza el combate (los cuatro aparecen delante de ti)
+--   F4  prueba rapida del jefe de la mision (te lleva a su arena)
 --   F6  lo cancela y retira a los jinetes creados por este mod
+--
+-- En solitario, los jinetes son tambien el jefe final de las misiones (ver mision.lua).
 --
 -- Reglas de esta version:
 --   * Cada jinete tiene su vida, tamano, velocidad, color, sombrero, efecto y montura
@@ -14,6 +17,7 @@
 local UEHelpers = require("UEHelpers")
 local aspecto = require("aspecto")
 local cargar = require("cargar")
+local mision = require("mision")
 
 ---------------------------------------------------------------------------
 -- Ajustes (se pueden cambiar; hay que reiniciar el juego)
@@ -96,6 +100,7 @@ local PAQUETE = "/Game/Enemies/BP_Enemy_Cryptic_Horseman"
 -- Utilidades
 ---------------------------------------------------------------------------
 local combate = nil             -- combate en curso, o nil
+local ultima_victoria = false   -- si el ultimo combate termino con los cuatro muertos
 local ocupado = false
 
 local function log(texto)
@@ -110,6 +115,14 @@ end
 
 local function valido(objeto)
     return objeto ~= nil and intenta(function() return objeto:IsValid() end) == true
+end
+
+local function posicion(actor)
+    if not valido(actor) then return nil end
+    local p = intenta(function() return actor:K2_GetActorLocation() end)
+    local t = p and intenta(function() return { X = p.X, Y = p.Y, Z = p.Z } end)
+    if t and type(t.X) == "number" and type(t.Y) == "number" and type(t.Z) == "number" then return t end
+    return nil
 end
 
 local function nombre_mundo()
@@ -212,6 +225,29 @@ local function enfurecer(quedan)
     end
 end
 
+-- En una mision, Muerte solo se puede matar cuando caen los demas: si uno se pierde lejos
+-- o cae al vacio, vuelve a su lado para que la mision no quede bloqueada.
+local LEJOS = 9000
+local function rescatar()
+    local centro
+    for _, jinete in ipairs(combate.jinetes) do
+        if jinete.oficial and not jinete.caido then centro = posicion(jinete.actor) end
+    end
+    if not centro then return end
+    for _, jinete in ipairs(combate.jinetes) do
+        if not jinete.oficial and not jinete.caido then
+            local p = posicion(jinete.actor)
+            if p and math.sqrt((p.X - centro.X) ^ 2 + (p.Y - centro.Y) ^ 2 + (p.Z - centro.Z) ^ 2) > LEJOS then
+                log(jinete.datos.nombre .. " estaba demasiado lejos; vuelve junto a Muerte")
+                intenta(function()
+                    jinete.actor:K2_TeleportTo({ X = centro.X + 500, Y = centro.Y, Z = centro.Z + ALTURA },
+                        { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 })
+                end)
+            end
+        end
+    end
+end
+
 -- Una comprobacion del combate. Devuelve true cuando ha terminado.
 local function revisar()
     if nombre_mundo() ~= combate.mundo then
@@ -232,9 +268,12 @@ local function revisar()
         end
     end
 
+    if combate.oficial then rescatar() end
+
     local quedan = vivos()
     if #quedan == 0 then
         log("VICTORIA: los cuatro jinetes han caido")
+        ultima_victoria = true
         return true
     end
 
@@ -320,7 +359,10 @@ local function retirar_actores(jinetes)
     local total = 0
     for _, jinete in ipairs(jinetes) do
         aspecto.desvestir(jinete)
-        if jinete.actor and valido(jinete.actor) then
+        if jinete.oficial and valido(jinete.actor) then
+            -- Es el jefe de la mision: se queda, pero ya se le puede matar
+            intenta(function() jinete.actor.isInvincible = false end)
+        elseif jinete.actor and valido(jinete.actor) then
             intenta(function() jinete.actor:K2_DestroyActor() end)
             total = total + 1
         end
@@ -371,8 +413,46 @@ local function empezar()
     end
 
     combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0 }
+    ultima_victoria = false
     log("Han aparecido los cuatro jinetes")
     vigilar(combate)
+end
+
+-- El juego ha sacado al jefe de la mision: pasa a ser Muerte y llegan los otros tres.
+-- Devuelve true si el combate ha empezado.
+local ALREDEDOR = { -90, 90, 180 }
+local function empezar_mision(jefe)
+    if combate or not valido(jefe) then return false end
+    local pos = posicion(jefe)
+    local clase = intenta(function() return jefe:GetClass() end)
+    local mundo = intenta(function() return jefe:GetWorld() end)
+    if not pos or not valido(clase) or not valido(mundo) then return false end
+    local yaw = intenta(function() return jefe:K2_GetActorRotation().Yaw end) or 0
+
+    local jinetes, puesto = {}, 0
+    for _, datos in ipairs(JINETES) do
+        if datos.invencible then
+            local t = datos.tamano
+            intenta(function() jefe:SetActorScale3D({ X = t, Y = t, Z = t }) end)
+            table.insert(jinetes, { datos = datos, actor = jefe, oficial = true })
+        else
+            puesto = puesto + 1
+            local sitio = setmetatable({ angulo = ALREDEDOR[puesto] or 0, distancia = 900 }, { __index = datos })
+            local jinete = crear(clase, mundo, pos, yaw, sitio)
+            if jinete then
+                jinete.datos = datos
+                table.insert(jinetes, jinete)
+            else
+                log("AVISO: no ha cabido " .. datos.nombre .. "; el combate sigue sin el")
+            end
+        end
+    end
+
+    combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0, oficial = true }
+    ultima_victoria = false
+    log("Los jinetes son el jefe de la mision (" .. #jinetes .. " en total)")
+    vigilar(combate)
+    return true
 end
 
 local function cancelar()
@@ -407,4 +487,11 @@ RegisterKeyBind(Key.F6, function()
     end)
 end)
 
-log("Cargado. F5 = empieza el combate, F6 = cancelar.")
+mision.iniciar({
+    empezar_mision = empezar_mision,
+    contar_jugadores = contar_jugadores,
+    en_marcha = function() return combate ~= nil end,
+    victoria = function() return ultima_victoria end,
+})
+
+log("Cargado. F5 = empieza el combate, F6 = cancelar, F4 = probar el jefe de la mision.")
