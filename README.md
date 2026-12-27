@@ -32,6 +32,21 @@ Valores respecto a un Horseman normal. Se cambian al principio de `mods/CuatroJi
 - `brillo` y `aura`, en la ficha de cada jinete, cambian la fuerza del color y el tamaño del halo. Guerra lleva más porque el rojo se ve más apagado.
 - `DIFICULTAD`, en `Scripts/main.lua`, multiplica la vida de los cuatro.
 
+### Poderes
+
+Los poderes están en `Scripts/poderes.lua`. Solo un jinete usa el suyo a la vez, y antes brilla más durante un segundo.
+
+| Jinete | Ataque favorito | Poder | Cómo se evita |
+|---|---|---|---|
+| Peste | Misiles | Charcos de ácido que te persiguen; dos cuervos | No pararse |
+| Guerra | Golpes | Embestida que deja fuego; por debajo del 40 % de vida se enfurece | Apartarse a un lado |
+| Hambre | Teletransporte | Hambruna: a menos de 9 m te ralentiza, te quita vida y se cura | Alejarse |
+| Muerte | Invocación | Espectros; cuando se queda sola, la Siega: meteoritos y una onda | Salir de los círculos y saltar la onda |
+
+- Cuando cae un jinete, Muerte hereda una versión débil de su poder.
+- `F3` adelanta el siguiente poder, para probar.
+- El daño, las pausas y los tamaños se ajustan al principio del archivo. `DANO` multiplica el daño de todos los poderes.
+
 ### Jefe final de misión
 
 En solitario, uno de los contratos del mapa de misiones lleva el cartel de SE BUSCA de Los Cuatro Jinetes (`Scripts/cartel.lua`). En esa misión salen ellos como jefe final (`Scripts/mision.lua`); las demás conservan el suyo. Se completa el objetivo principal, se activa el altar y salen ellos en lugar del jefe original. Muerte es el jefe oficial: cuando muere, la misión sigue como siempre.
@@ -75,7 +90,7 @@ Para desactivar un mod, borra su `enabled.txt`. Para jugar sin ningún mod de UE
 - [ ] Cambiar las monturas (búfalo de Guerra listo; cuervo de Peste y macho cabrío de Muerte, pendientes de confirmar)
 - [ ] Jefe final de misión (hecho, falta probarlo)
 - [ ] Cartel en el mapa de misiones (hecho, falta probarlo)
-- [ ] Añadir los poderes de cada jinete
+- [ ] Poderes de cada jinete (hechos, falta probarlos)
 - [ ] Añadir la recompensa
 
 ## Aviso

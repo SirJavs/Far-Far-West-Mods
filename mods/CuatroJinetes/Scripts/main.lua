@@ -3,6 +3,7 @@
 --   F5  empieza el combate (los cuatro aparecen delante de ti)
 --   F4  prueba rapida del jefe de la mision (te lleva a su arena)
 --   F6  lo cancela y retira a los jinetes creados por este mod
+--   F3  adelanta el siguiente poder (para probar)
 --
 -- En solitario, los jinetes son tambien el jefe final de las misiones (ver mision.lua).
 --
@@ -10,7 +11,8 @@
 --   * Cada jinete tiene su vida, tamano, velocidad, color, sombrero, efecto y montura
 --     (ver aspecto.lua y montura.lua).
 --   * Muerte es invencible hasta que caen los otros tres; entonces su aura pasa a blanco.
---   * Cada jinete que cae hace mas fuertes a los que quedan.
+--   * Cada jinete que cae hace mas fuertes a los que quedan, y Muerte hereda su poder.
+--   * Cada uno tiene sus poderes (ver poderes.lua).
 --
 -- Todo queda anotado en ue4ss/UE4SS.log con la etiqueta [CuatroJinetes].
 
@@ -18,6 +20,7 @@ local UEHelpers = require("UEHelpers")
 local aspecto = require("aspecto")
 local cargar = require("cargar")
 local mision = require("mision")
+local poderes = require("poderes")
 
 ---------------------------------------------------------------------------
 -- Ajustes (se pueden cambiar; hay que reiniciar el juego)
@@ -194,6 +197,7 @@ local function preparar(jinete)
     multiplica(jinete, "walkSpeed", d.velocidad)
     multiplica(jinete, "damageBoost", d.dano)
     pon_luz(jinete, d.luz)
+    jinete.vida_maxima = numero(jinete.actor, "health")
     jinete.listo = true
     log("Listo. " .. resumen(jinete))
     aspecto.vestir(jinete)
@@ -260,6 +264,7 @@ local function revisar()
     for _, jinete in ipairs(combate.jinetes) do
         if not jinete.caido and ha_caido(jinete) then
             jinete.caido = true
+            poderes.ha_caido(jinete)
             jinete.actor = nil      -- el juego va a borrarlo: no se vuelve a tocar
             aspecto.desvestir(jinete)
             local quedan = vivos()
@@ -306,6 +311,7 @@ local function revisar()
             end
         end
     end
+    poderes.paso()
     return false
 end
 
@@ -318,6 +324,7 @@ local function vigilar(este)
         end
         local ok, resultado = pcall(revisar)
         if ok and resultado ~= true then return end
+        pcall(poderes.terminar, nombre_mundo() == este.mundo)
         if not ok then
             log("ERROR: " .. tostring(resultado))
             -- Ante un error, nunca dejar a Muerte invencible
@@ -415,6 +422,7 @@ local function empezar()
     combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0 }
     ultima_victoria = false
     log("Han aparecido los cuatro jinetes")
+    poderes.empezar(jinetes, multiplica)
     vigilar(combate)
 end
 
@@ -451,6 +459,7 @@ local function empezar_mision(jefe)
     combate = { jinetes = jinetes, mundo = nombre_mundo(), pasos = 0, oficial = true }
     ultima_victoria = false
     log("Los jinetes son el jefe de la mision (" .. #jinetes .. " en total)")
+    poderes.empezar(jinetes, multiplica)
     vigilar(combate)
     return true
 end
@@ -459,6 +468,7 @@ local function cancelar()
     if not combate then return end
     local este = combate
     combate = nil
+    pcall(poderes.terminar, nombre_mundo() == este.mundo)
     -- Si ha cambiado el mapa, los jinetes ya no existen y no se tocan
     if nombre_mundo() == este.mundo then
         log("Combate cancelado; retirados " .. retirar_actores(este.jinetes) .. " jinetes")
@@ -487,6 +497,10 @@ RegisterKeyBind(Key.F6, function()
     end)
 end)
 
+RegisterKeyBind(Key.F3, function()
+    ExecuteInGameThread(function() pcall(poderes.adelantar) end)
+end)
+
 mision.iniciar({
     empezar_mision = empezar_mision,
     contar_jugadores = contar_jugadores,
@@ -494,4 +508,4 @@ mision.iniciar({
     victoria = function() return ultima_victoria end,
 })
 
-log("Cargado. F5 = empieza el combate, F6 = cancelar, F4 = probar el jefe de la mision.")
+log("Cargado. F5 = empieza el combate, F6 = cancelar, F3 = adelantar un poder, F4 = probar el jefe de la mision.")

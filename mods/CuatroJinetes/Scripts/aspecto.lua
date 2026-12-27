@@ -506,9 +506,47 @@ function aspecto.actualizar(jinete)
     end
 end
 
-function aspecto.cambiar_color(jinete, color)
+local function repintar(jinete)
+    local c, k = jinete.color or jinete.datos.luz, (jinete.avivado or 1) * (jinete.avisando and 3 or 1)
+    local fuerte = { R = c.R * k, G = c.G * k, B = c.B * k, A = c.A }
     for _, tinte in ipairs(jinete.tintes or {}) do
-        if valido(tinte.material) then pinta(tinte, color) end
+        if valido(tinte.material) then pinta(tinte, fuerte) end
+    end
+end
+
+function aspecto.cambiar_color(jinete, color)
+    jinete.color = color
+    repintar(jinete)
+end
+
+-- Brilla mas mientras prepara un poder
+function aspecto.avisar(jinete, si)
+    if (jinete.avisando or false) == si then return end
+    jinete.avisando = si
+    repintar(jinete)
+end
+
+-- Brilla mas para siempre (la furia de Guerra)
+function aspecto.avivar(jinete, fuerza)
+    jinete.avivado = fuerza
+    repintar(jinete)
+end
+
+-- Su luz inunda el suelo hasta ese radio; nil la deja como estaba
+function aspecto.resplandor(jinete, radio)
+    local luz = intenta(function() return jinete.actor.PointLight end)
+    if not valido(luz) then return end
+    if radio and not jinete.luz_original then
+        local r, i = intenta(function() return luz.AttenuationRadius end), intenta(function() return luz.Intensity end)
+        if type(r) ~= "number" or type(i) ~= "number" then return end
+        jinete.luz_original = { radio = r, intensidad = i }
+        intenta(function() luz:SetAttenuationRadius(radio + 0.0) end)
+        intenta(function() luz:SetIntensity(i * 4) end)
+    elseif not radio and jinete.luz_original then
+        local o = jinete.luz_original
+        jinete.luz_original = nil
+        intenta(function() luz:SetAttenuationRadius(o.radio) end)
+        intenta(function() luz:SetIntensity(o.intensidad) end)
     end
 end
 
