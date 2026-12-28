@@ -254,6 +254,21 @@ local function encontrar_jefe()
     return mejor
 end
 
+-- El plano de arma, el dinero y la carta los suelta el propio jefe al morir, si lleva esta marca.
+-- El Horseman es un minijefe y no la trae. El juego se lo da a todos los jugadores.
+local function dar_recompensa()
+    if not valido(e.jefe) then return end
+    if intenta(function() return e.jefe.shouldDropBlueprint end) == true then return end
+    intenta(function() e.jefe.shouldDropBlueprint = true end)
+    -- El mismo dinero que el jefe al que sustituye
+    local modelo = valido(e.original) and intenta(function() return e.original:GetCDO() end)
+    local dinero = valido(modelo) and intenta(function() return modelo.moneyToSpawnWithBlueprint end)
+    if valido(dinero) then intenta(function() e.jefe.moneyToSpawnWithBlueprint = dinero end) end
+    log(string.format("Recompensa: plano=%s, dinero=%s",
+        tostring(intenta(function() return e.jefe.shouldDropBlueprint end)),
+        nombre(intenta(function() return e.jefe.moneyToSpawnWithBlueprint end)) or "ninguno"))
+end
+
 -- 2. Esperar a que el juego saque al jefe
 local function esperar()
     if not valido(e.generador) then
@@ -279,6 +294,8 @@ local function esperar()
     local jefe = encontrar_jefe()
     if not jefe then return end
     log("El juego ha sacado al jefe")
+    e.jefe = jefe
+    dar_recompensa()
     if combate.empezar_mision(jefe) then
         e.fase = "combate"
         aviso("Los Cuatro Jinetes han llegado")
@@ -290,7 +307,10 @@ end
 
 -- 3. Comprobar que la mision se da por ganada
 local function cerrar()
-    if combate.en_marcha() then return end
+    if combate.en_marcha() then
+        dar_recompensa()        -- por si el juego la ha quitado al iniciar su IA
+        return
+    end
     e.fin = e.fin or os.clock()
     if not combate.victoria() then
         e.fase = "fuera"

@@ -10,7 +10,7 @@ Mod para [Far Far West](https://store.steampowered.com/app/3124540/) que añade 
 - De 1 a 4 jugadores.
 - Un acceso directo busca versiones nuevas, las descarga y te avisa antes de abrir el juego.
 
-> **Versión 0.11.0, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
+> **Versión 0.12.0, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
 
 **Contenido:** [Instalación](#instalación) · [El paso del Hotfix](#el-paso-del-hotfix) · [Cómo se juega](#cómo-se-juega) · [Cooperativo](#cooperativo) · [Los jinetes](#los-jinetes) · [Actualizaciones](#actualizaciones) · [Desinstalar](#desinstalar) · [Problemas](#problemas) · [Ajustes](#ajustes) · [Créditos](#créditos)
 
@@ -72,7 +72,7 @@ Así el mod no se actualiza solo.
 | `F3` | Adelanta el siguiente poder (para probar) |
 | `F4` | Te lleva al jefe de la misión (para probar; la misión puede no cerrarse bien) |
 
-**Como jefe final:** busca en el mapa de misiones el cartel de Los Cuatro Jinetes, completa el objetivo principal y activa el altar. El resto de misiones conserva su jefe.
+**Como jefe final:** busca en el mapa de misiones el cartel de Los Cuatro Jinetes, completa el objetivo principal y activa el altar. El resto de misiones conserva su jefe. Al caer, Muerte suelta la recompensa de cualquier jefe: un plano de arma, dinero y una carta. Los jinetes llamados con `F5` no la dan.
 
 **Reglas del combate:**
 
@@ -189,7 +189,7 @@ Los dibujos están en `imagenes`. Son blancos porque el juego les da color, y ha
 - [ ] Ataques propios y embestida nueva, hechos y sin probar en el juego
 - [ ] Instalador y actualizaciones, hechos y sin probar en otro PC
 - [ ] Cooperativo de 2 a 4 jugadores, hecho y sin probar en el juego
-- [ ] Recompensa propia
+- [ ] Plano de arma al vencerlos, hecho y sin probar en el juego
 
 ## Créditos
 
