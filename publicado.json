@@ -1,8 +1,8 @@
 {
-  "version": "0.12.0",
-  "commit": "31ad7712eb225bfaf18293fd244a7ce5347e59e3",
+  "version": "0.12.1",
+  "commit": "4337908a82089407787fc5906ad173830943b5ca",
   "novedades": [
-    "Al vencer a los Cuatro Jinetes en la mision, Muerte suelta un plano de arma, dinero y una carta"
+    "El combate de los Jinetes gasta menos: el mod ya no rebusca en todo el juego varias veces por segundo"
   ],
   "archivos": [
     {
@@ -15,11 +15,11 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/cartel.lua",
-      "sha256": "aa0d7d744a89f55498e4ba010620a5b7193336ddfb682588131a195d112be718"
+      "sha256": "a36862580095c088cc58ebe16c00fefc99e222e43a4de0faec717805783f3e4c"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/cliente.lua",
-      "sha256": "effb5e4c2fec6eb04a84d8b39bba1e0b7017d784edf25d966fedc8ac042a2413"
+      "sha256": "a7a569cb099bdf6fdae0ec8cb01f7015a660e2c6746ad98f9ccdb8258b1fd254"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/efectos.lua",
@@ -31,7 +31,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/main.lua",
-      "sha256": "eaaf17ba83bcde70fef3eed51ae91eac45261d20b69ffbd2be429f0a2789d293"
+      "sha256": "d4e8ffa734d257190358839bee1482a21a39df7ed07a4ea663db265d8fd339f2"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/mando.lua",
@@ -39,11 +39,15 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/mision.lua",
-      "sha256": "809f1c2f4e3b57b781f864ca249a6f271f73ec22acaa499c9f6d55be422ecbcc"
+      "sha256": "88bb86c4a56dea9600f6ad35cbeb39dc035c051446a5625c06728c831ea82e57"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/montura.lua",
-      "sha256": "fa1c036c3daf9514b3559522a919a516091ef8d087421d246d52874580676402"
+      "sha256": "caba9cb0b75c9d91927934ecdcbfc41efa8b0c91b99be3dfde61d1bbb4b6ee0e"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/mundo.lua",
+      "sha256": "3dd2c564e99faf83f459c5eed49361596315027f5e9cc9d1c7ab4d7fc8567809"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/novedades.lua",
@@ -51,11 +55,11 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/poderes.lua",
-      "sha256": "bc4ee87fd345601a71c320fed9af97050f909dcc58c02771937d7306cd07b5b6"
+      "sha256": "516b4aa0a93af39ed5c0558921ef0adec1409e9a7b8f58f479484f0d1417ddfb"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/red.lua",
-      "sha256": "b6b0952808fad43a30a3546eddc4989e54e06a32ceb88855ed94cb3f2c6a3ee1"
+      "sha256": "4dc4ab1c5aabeae41fa025acdb49f868701bcd7e45d0cd01a81182fab67ec95e"
     },
     {
       "ruta": "mods/CuatroJinetes/enabled.txt",
@@ -75,7 +79,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/version.txt",
-      "sha256": "8a932413d42f95082f8323447652379a4885e328329efca3a67ec9c793c09940"
+      "sha256": "f6ee69bf1c4b27a242266ccb5aeb4aa8c8306345b9ebe4ff7335b8c940452b81"
     },
     {
       "ruta": "instalador/jinetes.ps1",
