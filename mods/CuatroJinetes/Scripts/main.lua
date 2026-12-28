@@ -18,6 +18,7 @@
 -- Todo queda anotado en ue4ss/UE4SS.log con la etiqueta [CuatroJinetes].
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 local aspecto = require("aspecto")
 local cargar = require("cargar")
 local mision = require("mision")
@@ -73,7 +74,7 @@ local function posicion(actor)
 end
 
 local function nombre_mundo()
-    local mundo = intenta(UEHelpers.GetWorld)
+    local mundo = buscar_mundo()
     if not valido(mundo) then return nil end
     return intenta(function() return mundo:GetFullName() end)
 end

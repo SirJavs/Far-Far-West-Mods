@@ -6,6 +6,7 @@
 -- el jefe por derrotado y la mision termina como siempre.
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 local cargar = require("cargar")
 local cartel = require("cartel")
 local novedades = require("novedades")
@@ -74,7 +75,7 @@ local function distancia(a, b)
 end
 
 local function nombre_mundo()
-    return id(intenta(UEHelpers.GetWorld))
+    return id(buscar_mundo())
 end
 
 local jugador = red.jugador

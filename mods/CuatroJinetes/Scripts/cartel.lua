@@ -6,6 +6,7 @@
 -- Las fichas de los jefes normales no se tocan.
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 local cargar = require("cargar")
 local red = require("red")
 
@@ -55,7 +56,7 @@ local function texto_de(valor)
 end
 
 local function mundo()
-    local m = intenta(UEHelpers.GetWorld)
+    local m = buscar_mundo()
     return valido(m) and m or nil
 end
 

@@ -7,6 +7,7 @@
 -- Los decimales no cambian nada en el juego.
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 
 local red = {}
 
@@ -45,7 +46,7 @@ local function nombre(objeto)
 end
 
 function red.estado_partida()
-    local m = intenta(UEHelpers.GetWorld)
+    local m = buscar_mundo()
     local gs = valido(m) and intenta(function() return m.GameState end)
     return valido(gs) and gs or nil
 end

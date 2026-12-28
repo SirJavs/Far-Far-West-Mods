@@ -10,7 +10,7 @@ Mod para [Far Far West](https://store.steampowered.com/app/3124540/) que añade 
 - De 1 a 4 jugadores.
 - Un acceso directo busca versiones nuevas, las descarga y te avisa antes de abrir el juego.
 
-> **Versión 0.12.0, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
+> **Versión 0.12.1, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
 
 **Contenido:** [Instalación](#instalación) · [El paso del Hotfix](#el-paso-del-hotfix) · [Cómo se juega](#cómo-se-juega) · [Cooperativo](#cooperativo) · [Los jinetes](#los-jinetes) · [Actualizaciones](#actualizaciones) · [Desinstalar](#desinstalar) · [Problemas](#problemas) · [Ajustes](#ajustes) · [Créditos](#créditos)
 

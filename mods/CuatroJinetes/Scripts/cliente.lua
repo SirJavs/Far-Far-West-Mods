@@ -2,6 +2,7 @@
 -- Aqui no se decide nada del combate: solo aspecto, consejos y la lentitud de Hambre.
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 local red = require("red")
 local efectos = require("efectos")
 local aspecto = require("aspecto")
@@ -37,7 +38,7 @@ local function lugar(actor)
 end
 
 local function nombre_mundo()
-    local m = intenta(UEHelpers.GetWorld)
+    local m = buscar_mundo()
     return valido(m) and intenta(function() return m:GetFullName() end) or nil
 end
 

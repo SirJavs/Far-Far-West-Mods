@@ -15,6 +15,7 @@
 -- Con varios jugadores lo decide todo el anfitrion: los ataques se reparten entre todos.
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 local cargar = require("cargar")
 local aspecto = require("aspecto")
 local red = require("red")
@@ -194,7 +195,7 @@ local function de_mas() return math.max(0, #p.gente - 1) end
 -- Crea un objeto del juego. Con dueno, su dano cuenta como suyo; sin dueno, no hace dano.
 local function crear(cual, sitio, dueno, escala)
     local c = clase(cual)
-    local m = intenta(UEHelpers.GetWorld)
+    local m = buscar_mundo()
     if not c or not valido(m) then return nil end
     local o = intenta(function() return m:SpawnActor(c, sitio, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }) end)
     if not valido(o) then

@@ -5,6 +5,7 @@
 -- El caballo solo se oculta cuando el animal nuevo ya esta en su sitio.
 
 local UEHelpers = require("UEHelpers")
+local buscar_mundo = require("mundo")
 local cargar = require("cargar")
 
 local montura = {}
@@ -445,7 +446,7 @@ local function cuerpo(jinete, m, dt, aceleracion)
 end
 
 local function nombre_mundo()
-    local mundo = intenta(UEHelpers.GetWorld)
+    local mundo = buscar_mundo()
     return valido(mundo) and intenta(function() return mundo:GetFullName() end) or nil
 end
 
