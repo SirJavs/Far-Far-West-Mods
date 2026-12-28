@@ -1,9 +1,10 @@
 {
-  "version": "0.10.0",
-  "commit": "86af16711182d3d3bb5d71d36697fb5e813941b6",
+  "version": "0.11.0",
+  "commit": "ea2166b5cf8a57a156190583548050355635790c",
   "novedades": [
-    "Cooperativo de 2 a 4 jugadores: todos necesitan el mod y la misma versión",
-    "Los poderes se reparten entre todos y hay más peligro cuantos más seáis"
+    "Los jinetes ya no usan los ataques del Horseman: cada uno tiene los suyos",
+    "Guerra embiste de verdad y hace llover fuego",
+    "Más poderes y menos espera entre ellos"
   ],
   "archivos": [
     {
@@ -24,7 +25,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/efectos.lua",
-      "sha256": "f8f9054ff06f7d65add29d385dcd80d5c7a061f1988ffff7ca1221b21dd3af8d"
+      "sha256": "0459ab535dd4162ad65cf51848aea540d636b5a16d99f5f2f406ae1cdeafd96a"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/fichas.lua",
@@ -33,6 +34,10 @@
     {
       "ruta": "mods/CuatroJinetes/Scripts/main.lua",
       "sha256": "eaaf17ba83bcde70fef3eed51ae91eac45261d20b69ffbd2be429f0a2789d293"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/mando.lua",
+      "sha256": "f7ea6f9b86a367c1e580db57c5cc345320d97847e3db6ec129e37092edb2f8e2"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/mision.lua",
@@ -48,11 +53,11 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/poderes.lua",
-      "sha256": "9272fe658d24d24be8c5970367d04ed3dc5551e9d257f620075f63971c484ff3"
+      "sha256": "bc4ee87fd345601a71c320fed9af97050f909dcc58c02771937d7306cd07b5b6"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/red.lua",
-      "sha256": "4a52df5ba3a3b45e6c66aeaab11c51eba2297efe284eb7e4dcb2d7e2a689039f"
+      "sha256": "b6b0952808fad43a30a3546eddc4989e54e06a32ceb88855ed94cb3f2c6a3ee1"
     },
     {
       "ruta": "mods/CuatroJinetes/enabled.txt",
@@ -72,7 +77,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/version.txt",
-      "sha256": "dc24feb5bd35084d8ae32a4eafbec12352707d4662401fcbcc9bbd696cde77a9"
+      "sha256": "795d6bc79574d2aec03ad9cfec404bb95083c9dd210e6521e0d4199772d28d44"
     },
     {
       "ruta": "instalador/jinetes.ps1",
