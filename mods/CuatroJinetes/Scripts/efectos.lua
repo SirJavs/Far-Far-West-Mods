@@ -13,6 +13,7 @@ local CONSEJOS = {
     cuervos = "Peste llama a sus cuervos",
     embestida = "Guerra va a embestir: apartate a un lado",
     hambruna = "Hambre te roba la vida: alejate de el",
+    lluvia = "Llueve fuego: sal de las marcas",
     espectros = "Muerte levanta a sus espectros",
     siega = "La Siega: esquiva los circulos y salta la onda",
 }

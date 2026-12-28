@@ -29,10 +29,10 @@ JUGAR
   F6  los retira
   En el mapa de misiones, uno de los contratos lleva su cartel: ahí son el jefe final.
 
-  PESTE   verde    charcos de ácido y cuervos            no te pares
-  GUERRA  rojo     embestida que deja fuego              apártate a un lado
-  HAMBRE  ámbar    te ralentiza y te roba vida de cerca  aléjate
-  MUERTE  morado   espectros y, al final, la Siega       sal de los círculos y salta la onda
+  PESTE   verde    ácido que estalla, charcos y cuervos  no te pares
+  GUERRA  rojo     embestidas y lluvia de fuego          apártate a un lado
+  HAMBRE  ámbar    aparece a tu lado y te roba vida      aléjate
+  MUERTE  morado   rayos, espectros y, al final, Siega   sal de las marcas y salta la onda
 
   Muerte es invencible hasta que caen los otros tres.
 

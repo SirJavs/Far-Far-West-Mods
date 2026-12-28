@@ -10,7 +10,7 @@ Mod para [Far Far West](https://store.steampowered.com/app/3124540/) que añade 
 - De 1 a 4 jugadores.
 - Un acceso directo busca versiones nuevas, las descarga y te avisa antes de abrir el juego.
 
-> **Versión 0.10.0, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
+> **Versión 0.11.0, en pruebas.** Hecha para Far Far West 0.4.0.2. En cooperativo, **todos deben tener el mod y la misma versión**.
 
 **Contenido:** [Instalación](#instalación) · [El paso del Hotfix](#el-paso-del-hotfix) · [Cómo se juega](#cómo-se-juega) · [Cooperativo](#cooperativo) · [Los jinetes](#los-jinetes) · [Actualizaciones](#actualizaciones) · [Desinstalar](#desinstalar) · [Problemas](#problemas) · [Ajustes](#ajustes) · [Créditos](#créditos)
 
@@ -79,6 +79,7 @@ Así el mod no se actualiza solo.
 - Muerte es invencible hasta que caen los otros tres. Entonces su aura se vuelve blanca.
 - Cada jinete que cae da a los demás un 15 % más de daño y un 10 % más de velocidad.
 - Muerte hereda una versión débil del poder de cada jinete caído. Importa el orden en que los matas.
+- Los jinetes no usan los ataques normales del Horseman: cada uno repite los suyos y, por turnos, lanza un poder más fuerte.
 - Solo uno usa su poder a la vez, y antes brilla más durante un segundo.
 
 ## Cooperativo
@@ -94,21 +95,42 @@ Si entra alguien **sin el mod**, verá Horseman normales y puede que no le cargu
 
 ## Los jinetes
 
-| Jinete | Color | Montura | Poder | Cómo se evita |
-|---|---|---|---|---|
-| **Peste** | Verde | Cuervo gigante | Charcos de ácido a tus pies; otras veces, dos cuervos | No te pares |
-| **Guerra** | Rojo | Búfalo esquelético | Embestida que deja fuego; por debajo del 40 % de vida se enfurece | Apártate a un lado |
-| **Hambre** | Ámbar | Caballo original | Hambruna: a menos de 9 m vas lento, te quita vida y se cura | Aléjate |
-| **Muerte** | Morado | Macho cabrío negro | Espectros; al quedarse sola, la Siega: cinco meteoritos y una onda | Sal de los círculos y salta la onda |
+| Jinete | Color | Montura | Papel |
+|---|---|---|---|
+| **Peste** | Verde | Cuervo gigante | Llena el suelo de ácido |
+| **Guerra** | Rojo | Búfalo esquelético | Va a por ti; por debajo del 40 % de vida se enfurece y ataca más |
+| **Hambre** | Ámbar | Caballo original | Te persigue de cerca y se cura con tu vida |
+| **Muerte** | Morado | Macho cabrío negro | Rayos y espectros; es la última en caer |
+
+**Ataques propios**, cada 5-8 segundos:
+
+| Jinete | Ataque | Cómo se evita |
+|---|---|---|
+| Peste | **Reventón**: tres marcas de ácido que estallan en un segundo | Sal de las marcas |
+| Peste | **Estela**: deja ácido por donde pasa | No la sigas |
+| Guerra | **Embestida**: se encabrita, brilla y sale lanzado dejando fuego | Apártate a un lado |
+| Guerra | **Pisotón**: seis estallidos de fuego a su alrededor, si estás cerca | Aléjate, o pégate a él |
+| Hambre | **Acecho**: aparece a tu lado y muerde, y se cura | Aléjate en cuanto aparezca |
+| Muerte | **Guadaña**: tres líneas de rayos que avanzan hacia ti | Colócate entre dos líneas |
+| Muerte | **Tumba**: un anillo de rayos que se cierra | Sal del anillo |
+
+**Poderes**, por turnos:
+
+| Jinete | Poder | Cómo se evita |
+|---|---|---|
+| Peste | **Charcos** de ácido que te persiguen; otras veces, dos **cuervos** | No te pares |
+| Guerra | **Lluvia de fuego** | Sal de las marcas |
+| Hambre | **Hambruna**: a menos de 9 m vas lento, te quita vida y se cura | Aléjate |
+| Muerte | **Espectros**; cuando se queda sola, la **Siega**: meteoritos y una onda | Sal de los círculos y salta la onda |
 
 Valores respecto a un Horseman normal:
 
-| Jinete | Vida | Tamaño | Velocidad | Daño | Ataque que más repite |
-|---|---|---|---|---|---|
-| Peste | ×7 | ×1,25 | ×0,7 | ×1,0 | Misiles |
-| Guerra | ×5 | ×1,0 | ×1,4 | ×1,3 | Golpes |
-| Hambre | ×3,5 | ×0,85 | ×1,2 | ×0,9 | Teletransporte |
-| Muerte | ×7 | ×1,4 | ×1,0 | ×1,2 | Invocación |
+| Jinete | Vida | Tamaño | Velocidad | Daño |
+|---|---|---|---|---|
+| Peste | ×7 | ×1,25 | ×0,7 | ×1,0 |
+| Guerra | ×5 | ×1,0 | ×1,4 | ×1,3 |
+| Hambre | ×3,5 | ×0,85 | ×1,2 | ×0,9 |
+| Muerte | ×7 | ×1,4 | ×1,0 | ×1,2 |
 
 ## Actualizaciones
 
@@ -143,7 +165,8 @@ Los archivos están en `ue4ss\Mods\CuatroJinetes\Scripts`. Los ajustes van al pr
 | `main.lua` | `DIFICULTAD` (vida de los cuatro) y `EXTRA_JUGADORES` (vida extra según cuántos seáis) |
 | `fichas.lua` | La ficha de cada jinete: vida, tamaño, velocidad, color, sombrero y montura |
 | `red.lua` | `COOPERATIVO` |
-| `poderes.lua` | `DANO` (daño de los poderes), pausas, tamaños y qué partes están activas |
+| `poderes.lua` | `DANO`, `CADA` (cada cuánto ataca cada uno), `PAUSA` entre poderes y tamaños. Con `ATAQUES = false` vuelven los ataques del Horseman |
+| `mando.lua` | Cómo se mueven |
 | `cartel.lua` | `PROBABILIDAD` de que salga el cartel (`1.0` = siempre) |
 | `mision.lua` | `SOLO_CON_CARTEL = false` para que sean el jefe de todas las misiones |
 | `aspecto.lua` | Activar o quitar colores, sombreros, efectos y monturas |
@@ -162,7 +185,8 @@ Los dibujos están en `imagenes`. Son blancos porque el juego les da color, y ha
 - [x] Combate, colores, sombreros y búfalo de Guerra, probados en el juego
 - [x] Cartel e icono en el mapa de misiones
 - [ ] Cuervo de Peste y macho cabrío de Muerte, pendientes de confirmar
-- [ ] Poderes y jefe final de misión, hechos y sin probar en el juego
+- [x] Jefe final de misión, probado en solitario
+- [ ] Ataques propios y embestida nueva, hechos y sin probar en el juego
 - [ ] Instalador y actualizaciones, hechos y sin probar en otro PC
 - [ ] Cooperativo de 2 a 4 jugadores, hecho y sin probar en el juego
 - [ ] Recompensa propia

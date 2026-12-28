@@ -18,7 +18,7 @@ local red = {}
 local COOPERATIVO = true
 
 red.AVISA, red.ACTIVO, red.VULNERABLE, red.FURIOSO = 1, 2, 4, 8
-red.PODERES = { "charcos", "cuervos", "embestida", "hambruna", "espectros", "siega" }
+red.PODERES = { "charcos", "cuervos", "embestida", "hambruna", "espectros", "siega", "lluvia" }
 
 local BASE = 770000
 -- Puesto de cada dato en la lista de envio del enemigo y del gestor de contratos (0.4.0.2)
