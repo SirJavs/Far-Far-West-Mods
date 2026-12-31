@@ -6,6 +6,7 @@ local buscar_mundo = require("mundo")
 local red = require("red")
 local efectos = require("efectos")
 local aspecto = require("aspecto")
+local barra = require("barra")
 local JINETES = require("fichas")
 
 local cliente = {}
@@ -45,6 +46,7 @@ end
 local function soltar(clave, jinete, tocar)
     vistos[clave] = nil
     if not tocar then return end
+    barra.quitar(jinete)
     if jinete.resplandece and valido(jinete.actor) then aspecto.resplandor(jinete, nil) end
     aspecto.desvestir(jinete)
 end
@@ -84,6 +86,7 @@ local function paso()
         -- Todo lo del mapa anterior ya no existe
         vistos = {}
         efectos.olvidar()
+        barra.olvidar()
         parar()
         return
     end
@@ -99,6 +102,10 @@ local function paso()
                 jinete.sin_codigo = 0
                 frena = seguir(jinete, poder, senales, yo) or frena
                 aspecto.actualizar(jinete)
+                -- La mayor vida que se le ha visto; la maxima llega con el codigo en los decimales
+                local maxima = intenta(function() return jinete.actor.defaultHealRuntime end)
+                jinete.vida_maxima = math.max(jinete.vida_maxima or 0, vida, type(maxima) == "number" and math.floor(maxima) or 0)
+                barra.actualizar(jinete, vida, jinete.vida_maxima, jinete.datos.invencible and not jinete.liberado)
             else
                 jinete.sin_codigo = jinete.sin_codigo + 1
                 if jinete.sin_codigo > SIN_CODIGO then soltar(clave, jinete, true) end
@@ -116,6 +123,7 @@ function cliente.buscar()
     if mundo ~= mundo_actual then
         vistos, mundo_actual = {}, mundo
         efectos.olvidar()
+        barra.olvidar()
     end
     yo = red.jugador()
     for _, h in pairs(FindAllOf(HORSEMAN) or {}) do

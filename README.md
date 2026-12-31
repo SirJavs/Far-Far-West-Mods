@@ -93,6 +93,11 @@ De 2 a 4 jugadores, **todos con el mod y la misma versión**. Lo más fácil es 
 
 Si entra alguien **sin el mod**, verá Horseman normales y puede que no le cargue la arena del jefe. Para jugar con gente que no lo tiene, el anfitrión puede poner `COOPERATIVO = false` en `Scripts\red.lua`: con más de un jugador, el mod se aparta.
 
+### Barras de vida y munición
+
+- Cada jinete tiene arriba la **barra de vida de los jefes del juego**. La de Muerte se ve apagada mientras es invencible.
+- Hay **cajas de munición** al empezar, cuando un jinete pierde un tercio de su vida y cuando cae. Muerte las suelta más a menudo. Si pasa mucho rato sin cajas, o alguien se queda casi seco, llegan más.
+
 ## Los jinetes
 
 | Jinete | Color | Montura | Papel |
@@ -167,6 +172,8 @@ Los archivos están en `ue4ss\Mods\CuatroJinetes\Scripts`. Los ajustes van al pr
 | `red.lua` | `COOPERATIVO` |
 | `poderes.lua` | `DANO`, `CADA` (cada cuánto ataca cada uno), `PAUSA` entre poderes y tamaños. Con `ATAQUES = false` vuelven los ataques del Horseman |
 | `mando.lua` | Cómo se mueven |
+| `barra.lua` | Quitar las barras de vida (`ACTIVADAS = false`) o cambiarlas de sitio y tamaño |
+| `municion.lua` | Cuándo caen las cajas (`TRAMOS`, `RESERVA`, `POCA`) y cuántas puede haber (`MAXIMO`) |
 | `cartel.lua` | `PROBABILIDAD` de que salga el cartel (`1.0` = siempre) |
 | `mision.lua` | `SOLO_CON_CARTEL = false` para que sean el jefe de todas las misiones |
 | `aspecto.lua` | Activar o quitar colores, sombreros, efectos y monturas |
@@ -188,7 +195,8 @@ Los dibujos están en `imagenes`. Son blancos porque el juego les da color, y ha
 - [x] Jefe final de misión, probado en solitario
 - [ ] Ataques propios y embestida nueva, hechos y sin probar en el juego
 - [ ] Instalador y actualizaciones, hechos y sin probar en otro PC
-- [ ] Cooperativo de 2 a 4 jugadores, hecho y sin probar en el juego
+- [x] Cooperativo, probado con 3 jugadores
+- [ ] Barras de vida y cajas de munición, hechas y sin probar en el juego
 - [ ] Plano de arma al vencerlos, hecho y sin probar en el juego
 
 ## Créditos

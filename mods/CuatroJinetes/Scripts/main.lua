@@ -26,6 +26,8 @@ local poderes = require("poderes")
 local red = require("red")
 local cliente = require("cliente")
 local efectos = require("efectos")
+local barra = require("barra")
+local municion = require("municion")
 local JINETES = require("fichas")
 
 ---------------------------------------------------------------------------
@@ -200,6 +202,8 @@ local function revisar()
         if not jinete.caido and ha_caido(jinete) then
             jinete.caido = true
             poderes.ha_caido(jinete)
+            barra.quitar(jinete)
+            municion.ha_caido(jinete)
             jinete.actor = nil      -- el juego va a borrarlo: no se vuelve a tocar
             aspecto.desvestir(jinete)
             local quedan = vivos()
@@ -249,6 +253,13 @@ local function revisar()
         end
     end
     poderes.paso()
+    municion.paso(quedan)
+    for _, jinete in ipairs(quedan) do
+        if jinete.listo then
+            barra.actualizar(jinete, numero(jinete.actor, "health"), jinete.vida_maxima,
+                jinete.datos.invencible and not jinete.liberado)
+        end
+    end
 
     -- Los demas PC leen aqui quien es cada uno y que esta haciendo
     for _, jinete in ipairs(quedan) do
@@ -272,6 +283,8 @@ local function vigilar(este)
         local ok, resultado = pcall(revisar)
         if ok and resultado ~= true then return end
         pcall(poderes.terminar, nombre_mundo() == este.mundo)
+        pcall(nombre_mundo() == este.mundo and barra.quitar_todas or barra.olvidar)
+        pcall(municion.terminar, false)
         if not ok then
             log("ERROR: " .. tostring(resultado))
             -- Ante un error, nunca dejar a Muerte invencible
@@ -374,6 +387,7 @@ local function empezar()
     ultima_victoria = false
     log("Han aparecido los cuatro jinetes; jugadores: " .. #red.personajes())
     poderes.empezar(jinetes, multiplica)
+    municion.empezar()
     vigilar(combate)
 end
 
@@ -411,6 +425,7 @@ local function empezar_mision(jefe)
     ultima_victoria = false
     log("Los jinetes son el jefe de la mision (" .. #jinetes .. " en total); jugadores: " .. #red.personajes())
     poderes.empezar(jinetes, multiplica)
+    municion.empezar()
     vigilar(combate)
     return true
 end
@@ -420,6 +435,8 @@ local function cancelar()
     local este = combate
     combate = nil
     pcall(poderes.terminar, nombre_mundo() == este.mundo)
+    pcall(nombre_mundo() == este.mundo and barra.quitar_todas or barra.olvidar)
+    pcall(municion.terminar, nombre_mundo() == este.mundo)
     -- Si ha cambiado el mapa, los jinetes ya no existen y no se tocan
     if nombre_mundo() == este.mundo then
         log("Combate cancelado; retirados " .. retirar_actores(este.jinetes) .. " jinetes")
