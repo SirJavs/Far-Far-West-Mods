@@ -1,13 +1,18 @@
 {
-  "version": "0.12.1",
-  "commit": "4337908a82089407787fc5906ad173830943b5ca",
+  "version": "0.13.0",
+  "commit": "84145a0d4a21d2d05f85b35ae38e52bebfde2cdf",
   "novedades": [
-    "El combate de los Jinetes gasta menos: el mod ya no rebusca en todo el juego varias veces por segundo"
+    "Cada jinete tiene arriba su barra de vida, la misma que usan los jefes del juego",
+    "Caen cajas de municion durante el combate: al empezar, al herir a los jinetes, cuando caen y si pasa mucho rato sin ninguna"
   ],
   "archivos": [
     {
       "ruta": "mods/CuatroJinetes/Scripts/aspecto.lua",
       "sha256": "aa88eead55b55388d302f009ff281189a29f6990d334ef159d7ee2df949a379f"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/barra.lua",
+      "sha256": "d9f604a76758f9ea5b8cf2c63fd2eb4b0bab811f741b1fa106437eac9aa42d86"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/cargar.lua",
@@ -19,7 +24,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/cliente.lua",
-      "sha256": "a7a569cb099bdf6fdae0ec8cb01f7015a660e2c6746ad98f9ccdb8258b1fd254"
+      "sha256": "3af27e0453ca06de3ed87ed794b7b8d8ec396eced6a59246e10a963fe6f4333c"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/efectos.lua",
@@ -31,7 +36,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/main.lua",
-      "sha256": "d4e8ffa734d257190358839bee1482a21a39df7ed07a4ea663db265d8fd339f2"
+      "sha256": "7ff8de5483e5b8705920e690a89ccd9e817a8a8ec8c7d8f4ccc0243c062f852b"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/mando.lua",
@@ -48,6 +53,10 @@
     {
       "ruta": "mods/CuatroJinetes/Scripts/mundo.lua",
       "sha256": "3dd2c564e99faf83f459c5eed49361596315027f5e9cc9d1c7ab4d7fc8567809"
+    },
+    {
+      "ruta": "mods/CuatroJinetes/Scripts/municion.lua",
+      "sha256": "68b143293d45d6848824b72e8c71c7156a81e9a177a54ad84f6e1203896a25ce"
     },
     {
       "ruta": "mods/CuatroJinetes/Scripts/novedades.lua",
@@ -79,7 +88,7 @@
     },
     {
       "ruta": "mods/CuatroJinetes/version.txt",
-      "sha256": "f6ee69bf1c4b27a242266ccb5aeb4aa8c8306345b9ebe4ff7335b8c940452b81"
+      "sha256": "d84c9e596c7d6a94e5f74579ef8d8912a807b0d28582474900ad35dfb3edfcf4"
     },
     {
       "ruta": "instalador/jinetes.ps1",
